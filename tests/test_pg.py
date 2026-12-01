@@ -7,6 +7,9 @@ session by harness.run_matrix and each (version, scenario) pair is asserted sepa
 
 from __future__ import annotations
 
+import json
+import time
+
 import harness
 import psycopg
 import pytest
@@ -171,23 +174,188 @@ def test_query_guard_refuses_a_write_before_it_reaches_the_server(container):
         assert admin.execute("SELECT count(*) FROM guarded").fetchone()[0] == 1
 
 
-def test_a_full_check_run_changes_nothing(container):
-    """Run the whole tool, then compare the databases' write counters before and after."""
+def _snapshot(c: harness.Container) -> dict[str, list]:
+    """Everything the tool could plausibly change, read as superuser. Replication connections are
+    compared by identity, not by position, because a live standby's LSNs move on their own."""
+    queries = {
+        "write counters": (
+            "SELECT relname, n_tup_ins, n_tup_upd, n_tup_del, n_tup_hot_upd"
+            " FROM pg_stat_user_tables ORDER BY relname"
+        ),
+        "slots": (
+            "SELECT slot_name, plugin, slot_type, database, temporary, active,"
+            " restart_lsn::text, confirmed_flush_lsn::text, catalog_xmin::text, wal_status"
+            " FROM pg_replication_slots ORDER BY slot_name"
+        ),
+        "replication connections": (
+            "SELECT application_name, state, sync_state FROM pg_stat_replication"
+            " ORDER BY application_name"
+        ),
+        "publications": (
+            "SELECT pubname, puballtables, pubinsert, pubupdate, pubdelete, pubtruncate"
+            " FROM pg_publication ORDER BY pubname"
+        ),
+        "publication tables": (
+            "SELECT pubname, schemaname, tablename FROM pg_publication_tables ORDER BY 1, 2, 3"
+        ),
+        "postgresql.auto.conf": (
+            "SELECT name, setting FROM pg_file_settings"
+            " WHERE sourcefile LIKE '%postgresql.auto.conf' ORDER BY name"
+        ),
+    }
+    with c.connect("postgres") as admin:
+        return {k: admin.execute(q).fetchall() for k, q in queries.items()}
+
+
+def _standby_slots(standby: harness.Container) -> list:
+    with standby.connect("postgres") as admin:
+        cols = "slot_name, slot_type, synced, failover"
+        return admin.execute(
+            f"SELECT {cols} FROM pg_replication_slots ORDER BY slot_name"
+        ).fetchall()
+
+
+def _prepare_cdc_objects(c: harness.Container, tmp_path, failover: bool = False) -> str:
+    """A second table, a publication over both tables, an existing logical slot with a known
+    position, and a Debezium connector file naming them. Returns the connector file path."""
+    with c.connect("postgres") as admin:
+        admin.execute("CREATE TABLE wc_orders (id int PRIMARY KEY, total numeric)")
+        admin.execute("INSERT INTO wc_orders VALUES (1, 10)")
+        admin.execute("CREATE PUBLICATION wc_pub FOR TABLE guarded, wc_orders")
+        if failover:
+            admin.execute(
+                "SELECT pg_create_logical_replication_slot("
+                "'wc_slot', 'pgoutput', false, false, true)"
+            )
+        else:
+            admin.execute("SELECT pg_create_logical_replication_slot('wc_slot', 'pgoutput')")
+        admin.execute("INSERT INTO wc_orders VALUES (2, 20)")  # WAL after the slot's position
+    path = tmp_path / "connector.json"
+    path.write_text(
+        json.dumps(
+            {
+                "name": "wc",
+                "config": {
+                    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+                    "plugin.name": "pgoutput",
+                    "database.hostname": "db.internal.example",
+                    "database.user": "postgres",
+                    "database.password": "wc-secret",
+                    "database.dbname": "postgres",
+                    "topic.prefix": "wc",
+                    "slot.name": "wc_slot",
+                    "publication.name": "wc_pub",
+                    "publication.autocreate.mode": "disabled",
+                    "table.include.list": "public\\.(guarded|wc_orders)",
+                    "heartbeat.interval.ms": "10000",
+                },
+            }
+        )
+    )
+    return str(path)
+
+
+def _drop_cdc_objects(c: harness.Container) -> None:
+    with c.connect("postgres") as admin:
+        admin.execute("DROP PUBLICATION IF EXISTS wc_pub")
+        admin.execute("DROP TABLE IF EXISTS wc_orders")
+        for (slot,) in admin.execute("SELECT slot_name FROM pg_replication_slots").fetchall():
+            admin.execute("SELECT pg_drop_replication_slot(%s)", (slot,))
+
+
+def _check_runs(c: harness.Container, connector: str, standby_dsn: str | None = None):
+    """The invocations a user would make: explicit options, and a Debezium file. The second one
+    also adds the standby when there is one."""
     from pg_cdc_doctor import cli
 
-    def counters():
-        with container.connect("postgres") as admin:
-            return admin.execute(
-                "SELECT n_tup_ins, n_tup_upd, n_tup_del FROM pg_stat_user_tables"
-                " WHERE relname = 'guarded'"
-            ).fetchone()
+    base = ["check", "--dsn", _dsn(c), "--format", "json"]
+    options = ["--publication", "wc_pub", "--slot", "wc_slot", "--tables"]
+    runs = [
+        [*base, *options, "public.guarded,public.wc_orders"],
+        [*base, "--debezium", connector],
+    ]
+    if standby_dsn:
+        runs.append([*base, "--debezium", connector, "--standby-dsn", standby_dsn])
+    for argv in runs:
+        assert cli.main(argv) in (0, 1), argv
 
-    before = counters()
-    code = cli.main(["check", "--dsn", _dsn(container), "--format", "json"])
-    assert code in (0, 1)
-    assert counters() == before
+
+def test_a_full_check_run_changes_nothing(container, tmp_path, capfd):
+    """Run the tool with every option that reads more of the server (--publication, --slot,
+    --tables, --debezium) and compare, before and after: the per-table write counters, the slot
+    list with each slot's restart_lsn and confirmed_flush_lsn, the walsender connections, the
+    publication list and membership, and the entries in postgresql.auto.conf."""
+    connector = _prepare_cdc_objects(container, tmp_path)
+    try:
+        time.sleep(1.5)  # let the stats of the setup statements settle before the first read
+        before = _snapshot(container)
+        assert [r for r in before["slots"] if r[0] == "wc_slot"], "the slot to compare is missing"
+        _check_runs(container, connector)
+        capfd.readouterr()
+        after = _snapshot(container)
+        for key in before:
+            assert after[key] == before[key], f"{key} changed during a check run"
+    finally:
+        _drop_cdc_objects(container)
     with container.connect("postgres") as admin:
         assert admin.execute("SELECT count(*) FROM pg_replication_slots").fetchone()[0] == 0
+
+
+@pytest.fixture
+def pair(request, tmp_path):
+    version = request.param
+    if int(version) < 17:
+        pytest.skip("the standby checks need PostgreSQL 17 or later")
+    if not harness.docker_available():
+        pytest.skip("docker is not available")
+    p = harness.Pair(version, dict(harness.BASE_SETTINGS), [])
+    p.start()
+    try:
+        yield p
+    finally:
+        p.stop()
+
+
+@pytest.mark.parametrize("pair", VERSIONS, indirect=True)
+def test_a_check_run_with_a_standby_changes_nothing_on_either_server(pair, tmp_path, capfd):
+    primary, standby = pair.primary, pair.standby
+    with primary.connect("postgres") as admin:
+        admin.execute("CREATE TABLE guarded (id int PRIMARY KEY, v text)")
+    connector = _prepare_cdc_objects(primary, tmp_path, failover=True)
+    # A slot nobody reads does not sync (its restart_lsn stays behind the standby's WAL), so a
+    # consumer drains it until the standby has the slot, then goes away and leaves it idle.
+    held: list = []
+    spec = {"type": "recvlogical", "slot": "wc_slot", "publication": "wc_pub"}
+    harness._start_background(primary, "postgres", [spec], held)
+    harness._wait_synced(primary, standby, ["wc_slot"])
+    primary.scalar(
+        "postgres",
+        "SELECT pg_terminate_backend(active_pid) FROM pg_replication_slots"
+        " WHERE slot_name = 'wc_slot'",
+    )
+    harness._wait(
+        lambda: (
+            not primary.scalar(
+                "postgres", "SELECT active FROM pg_replication_slots WHERE slot_name = 'wc_slot'"
+            )
+        ),
+        15,
+        "the slot to go idle",
+    )
+    standby_dsn = (
+        f"host=127.0.0.1 port={standby.port} dbname=postgres user=postgres"
+        f" password={harness.SUPER_PW}"
+    )
+    time.sleep(1.5)
+    before, before_standby = _snapshot(primary), _standby_slots(standby)
+    assert [r for r in before["slots"] if r[0] == "wc_slot" and r[5] is False]
+    assert before["replication connections"], "the standby is not streaming"
+    _check_runs(primary, connector, standby_dsn)
+    capfd.readouterr()
+    after = _snapshot(primary)
+    for key in before:
+        assert after[key] == before[key], f"{key} changed on the primary during a check run"
+    assert _standby_slots(standby) == before_standby
 
 
 def test_unreachable_server_is_exit_2():

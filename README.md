@@ -263,8 +263,12 @@ The tool sends only `SELECT` and `SHOW`. Two mechanisms enforce it, and a test c
    `pg_reload_conf`, `pg_switch_wal`, `set_config`, `nextval`, advisory locks, `query_to_xml`,
    large-object writes, `pg_terminate_backend`, and others) stays as a second layer.
 
-A test runs the whole tool against a database and compares the write counters and the slot list
-before and after.
+A test runs the whole tool against a database, with `--publication`, `--slot`, `--tables` and
+`--debezium` (a connector file), and on 17 and 18 also with `--standby-dsn` against a live standby.
+Before and after, it compares the per-table write counters (`pg_stat_user_tables`), the slot list
+including each slot's `restart_lsn`, `confirmed_flush_lsn` and `wal_status`, the walsender
+connections in `pg_stat_replication`, the publications and their tables, and the entries in
+`postgresql.auto.conf`; with a standby it also compares the standby's slots.
 
 Mechanism 1 alone is not enough, and the gap is measured. On PostgreSQL 13, 14, 15, 16, 17 and 18
 (`tests/test_pg.py`, run on each version):
