@@ -1,0 +1,55 @@
+{
+  "connect": true,
+  "description": "A connector with committed offsets whose slot was dropped: CDC082 fails, and the task fails at its next start.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc082drop"
+    },
+    {
+      "sql": "INSERT INTO customers SELECT g, 'w' || g FROM generate_series(6, 10) g;"
+    },
+    {
+      "wait_settled": "sc082drop"
+    },
+    {
+      "stop": "sc082drop"
+    },
+    {
+      "wait_slot_idle": "sc082drop_slot"
+    },
+    {
+      "sql": "SELECT pg_drop_replication_slot('sc082drop_slot');INSERT INTO customers SELECT g, 'gap' || g FROM generate_series(11, 15) g;"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc082drop"
+  ],
+  "must": [
+    "CDC082:sc082drop_slot"
+  ],
+  "severity": {
+    "CDC082:sc082drop_slot": "fail"
+  },
+  "after": [
+    {
+      "resume": "sc082drop",
+      "until": "FAILED"
+    },
+    {
+      "check_task_trace": "sc082drop",
+      "contains": "no longer available on the server"
+    }
+  ],
+  "title_contains": {
+    "CDC082": "is gone"
+  }
+}

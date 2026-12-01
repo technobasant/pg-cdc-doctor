@@ -1,0 +1,31 @@
+{
+  "connect": true,
+  "description": "The task is FAILED (publication.autocreate.mode = disabled and no publication): CDC081 fails with the first line of the trace.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json",
+      "until": "FAILED"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc081fail"
+  ],
+  "must": [
+    "CDC081:sc081fail"
+  ],
+  "severity": {
+    "CDC081:sc081fail": "fail"
+  },
+  "detail_contains": {
+    "CDC081": "Publication autocreation is disabled"
+  },
+  "title_contains": {
+    "CDC081": "task 0 is FAILED"
+  }
+}

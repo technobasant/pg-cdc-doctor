@@ -1,0 +1,23 @@
+{
+  "connect": true,
+  "description": "A logical slot nobody reads holds WAL: CDC083 warns (no connector captures the database either, CDC080 warns).",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [],
+  "args": [
+    "--connect-url",
+    "{connect_url}"
+  ],
+  "must": [
+    "CDC083:orphan_slot",
+    "CDC080"
+  ],
+  "severity": {
+    "CDC083:orphan_slot": "warn",
+    "CDC080": "warn"
+  },
+  "title_contains": {
+    "CDC083": "is read by no connector"
+  }
+}

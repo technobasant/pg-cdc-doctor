@@ -1,4 +1,4 @@
-"""Debezium cross-check: CDC060-CDC066 (only with --debezium FILE).
+"""Debezium cross-check: CDC060-CDC069 (with --debezium FILE or the live config of --connect-url).
 
 The connector file says what Debezium will do at start: which output plugin, which slot, which
 publication, which tables, whether it creates the publication. These checks compare that with what
@@ -8,6 +8,7 @@ Debezium PostgreSQL connector documentation (see docs/checks.md for the version 
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..model import Context, Finding, TableInfo
@@ -42,6 +43,9 @@ def run(ctx: Context) -> list[Finding]:
     out += _slot(ctx, cfg)
     out += _failover_setting(ctx, cfg)
     out += _heartbeat(ctx, cfg)
+    out += _heartbeat_action(ctx, cfg)
+    out += _signal_table(ctx, cfg)
+    out += _incremental_snapshot_keys(ctx, cfg)
     return out
 
 
@@ -588,6 +592,28 @@ def _failover_setting(ctx: Context, cfg) -> list[Finding]:
 
 def _heartbeat(ctx: Context, cfg) -> list[Finding]:
     ms = cfg.heartbeat_ms
+    if cfg.lsn_flush_mode == "manual":
+        return [
+            finding(
+                ctx,
+                "CDC066",
+                "warn",
+                "lsn.flush.mode",
+                "lsn.flush.mode is manual: the connector never advances the slot",
+                "The Debezium documentation: in manual mode LSN flushing is managed externally "
+                "and the connector does not flush the LSN; without an external mechanism WAL "
+                "accumulates on the server until the disk is full. A heartbeat does not change "
+                "that, because the connector does not confirm the LSN it reads."
+                + (
+                    ""
+                    if cfg.get("lsn.flush.mode")
+                    else " (The setting comes from the deprecated flush.lsn.source = false.)"
+                ),
+                'Set "lsn.flush.mode": "connector" (the default) unless something else confirms '
+                "the slot's position, and watch that process (CDC026 and the retained WAL of the "
+                "slot show whether it works).",
+            )
+        ]
     if ms > 0:
         return [finding(ctx, "CDC066", "ok", "heartbeat.interval.ms", f"heartbeat every {ms} ms")]
     return [
@@ -605,4 +631,379 @@ def _heartbeat(ctx: Context, cfg) -> list[Finding]:
             "was already processed. The default is 0 (no heartbeat).",
             'Set "heartbeat.interval.ms" to a positive value such as 10000.',
         )
+    ]
+
+
+# ------------------------------------------------------------------------------------ CDC067
+
+_IDENT = r'(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)'
+_ACTION = re.compile(
+    rf"^\s*(?P<verb>insert\s+into|update|delete\s+from)\s+(?:only\s+)?"
+    rf"(?P<name>{_IDENT}(?:\s*\.\s*{_IDENT})?)",
+    re.IGNORECASE,
+)
+_VERB_PRIVILEGE = {"insert": "INSERT", "update": "UPDATE", "delete": "DELETE"}
+
+
+def _unquote(ident: str) -> str:
+    """A SQL identifier as PostgreSQL reads it: quoted verbatim, unquoted folded to lower case."""
+    if ident.startswith('"'):
+        return ident[1:-1].replace('""', '"')
+    return ident.lower()
+
+
+def parse_action_query(sql: str) -> tuple[str, str | None, str] | None:
+    """(verb, schema or None, table) of an INSERT, UPDATE or DELETE statement, else None."""
+    m = _ACTION.match(sql)
+    if not m:
+        return None
+    parts = [_unquote(p) for p in re.findall(_IDENT, m.group("name"))]
+    verb = m.group("verb").split()[0].lower()
+    return (verb, parts[0], parts[1]) if len(parts) == 2 else (verb, None, parts[0])
+
+
+def _table_row(ctx: Context, role: str, schema: str, name: str) -> dict[str, Any]:
+    rows = ctx.db.query(
+        "SELECT c.oid::bigint AS oid, n.nspname::text AS schema, c.relname::text AS name,"
+        " has_table_privilege(%s::name, c.oid, 'INSERT') AS can_insert,"
+        " has_table_privilege(%s::name, c.oid, 'UPDATE') AS can_update,"
+        " has_table_privilege(%s::name, c.oid, 'DELETE') AS can_delete"
+        " FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+        " WHERE n.nspname = %s AND c.relname = %s AND c.relkind IN ('r', 'p')",
+        (role, role, role, schema, name),
+    )
+    return rows[0] if rows else {}
+
+
+def _in_publication(ctx: Context, cfg, oid: int, qname: str) -> tuple[bool | None, str]:
+    """Whether pgoutput will send changes of this table: (True/False, why) or (None, why) when
+    this tool cannot tell. Only meaningful for pgoutput."""
+    mode, name = cfg.autocreate_mode, cfg.publication_name
+    pub = ctx.publication
+    if pub is not None:
+        if mode == "filtered":
+            # the connector rewrites the publication from its table filters at every start
+            captured = any(t.oid == oid for t in ctx.scope_tables)
+            return captured, (
+                f"publication.autocreate.mode is filtered, so '{name}' is rebuilt from "
+                "table.include.list at every start"
+            )
+        member = pub.alltables or oid in ctx.pub_table_oids
+        return member, f"publication '{name}' ({'FOR ALL TABLES' if pub.alltables else 'listed'})"
+    if mode == "all_tables":
+        return True, f"the connector creates '{name}' FOR ALL TABLES"
+    if mode == "filtered":
+        captured = any(t.oid == oid for t in ctx.scope_tables)
+        return captured, "filtered mode creates the publication from table.include.list"
+    if mode == "no_tables":
+        return False, f"no_tables creates '{name}' empty"
+    return None, f"publication '{name}' does not exist (CDC062)"
+
+
+def _heartbeat_action(ctx: Context, cfg) -> list[Finding]:
+    query = cfg.heartbeat_action_query
+    if query is None:
+        return []
+    subject = "heartbeat.action.query"
+    parsed = parse_action_query(query)
+    if parsed is None:
+        return [
+            finding(
+                ctx,
+                "CDC067",
+                "info",
+                subject,
+                "heartbeat.action.query is not an INSERT, UPDATE or DELETE on one table; "
+                "not checked",
+                "This tool reads the target table from INSERT INTO, UPDATE and DELETE FROM "
+                "statements only (the Debezium documentation's example is an INSERT into a "
+                "heartbeat table).",
+            )
+        ]
+    verb, schema, table = parsed
+    qualified = f"{schema or 'public'}.{table}"
+    role = _role(ctx, cfg)
+    who, note = role["name"], role["note"]
+    row = _table_row(ctx, who, schema or "public", table)
+    findings: list[Finding] = []
+    if not row:
+        where = "" if schema else " (a name without a schema is looked up in public)"
+        return [
+            finding(
+                ctx,
+                "CDC067",
+                "fail",
+                qualified,
+                f"the heartbeat table {qualified} does not exist",
+                f"heartbeat.action.query runs '{verb}' on {qualified}{where}. The table is not in "
+                "this database, so the statement fails each time the heartbeat runs. Debezium "
+                "3.7.1 logs 'Could not execute heartbeat action query' and the task stays "
+                "RUNNING, so the heartbeat silently does nothing." + note,
+                f"Create the table (a heartbeat table needs one writable column), grant "
+                f"'{who}' write access and publish it, or correct the name in the query.",
+            )
+        ]
+    priv = _VERB_PRIVILEGE[verb]
+    writable = row[f"can_{verb}"]
+    sql_name = f"{quote_ident(row['schema'])}.{quote_ident(row['name'])}"
+    if not writable:
+        findings.append(
+            finding(
+                ctx,
+                "CDC067",
+                "fail",
+                qualified,
+                f"role '{who}' lacks the {priv} privilege on the heartbeat table {qualified}",
+                f"heartbeat.action.query runs '{verb}' on it with the connector's role, so the "
+                "statement fails each time the heartbeat runs. Debezium 3.7.1 logs 'Could not "
+                "execute heartbeat action' (permission denied) and the task stays RUNNING, so "
+                "the heartbeat silently does nothing." + note,
+                f"GRANT {priv} ON TABLE {sql_name} TO {quote_ident(who)}; (as the table's owner).",
+                fix_sql=(f"GRANT {priv} ON TABLE {sql_name} TO {quote_ident(who)};",),
+                fix_kind="online",
+            )
+        )
+    if cfg.heartbeat_ms <= 0:
+        findings.append(
+            finding(
+                ctx,
+                "CDC067",
+                "warn",
+                "heartbeat.interval.ms",
+                "heartbeat.action.query is set but heartbeat.interval.ms is not positive",
+                "The query runs when the connector sends a heartbeat message; with the interval "
+                "at 0 or unset no heartbeat is sent and the query never runs.",
+                'Set "heartbeat.interval.ms" to a positive value such as 10000.',
+            )
+        )
+    if cfg.plugin == "pgoutput":
+        published, why = _in_publication(ctx, cfg, row["oid"], qualified)
+        if published is False:
+            name = cfg.publication_name
+            pub_missing = ctx.publication is None
+            findings.append(
+                finding(
+                    ctx,
+                    "CDC067",
+                    "warn",
+                    qualified,
+                    f"the heartbeat table {qualified} is not published",
+                    f"{why}. With pgoutput the server sends only the changes of published tables, "
+                    "so the heartbeat statement's change never reaches the connector and the slot "
+                    "does not advance on a database whose captured tables are quiet.",
+                    (
+                        f"Add {qualified} to table.include.list so the connector publishes it."
+                        if cfg.autocreate_mode == "filtered"
+                        else f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE {sql_name};"
+                    ),
+                    fix_sql=(
+                        ()
+                        if cfg.autocreate_mode == "filtered" or pub_missing
+                        else (f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE {sql_name};",)
+                    ),
+                    fix_kind="" if cfg.autocreate_mode == "filtered" or pub_missing else "online",
+                )
+            )
+    if not findings:
+        findings.append(
+            finding(
+                ctx,
+                "CDC067",
+                "ok",
+                qualified,
+                f"heartbeat table {qualified} exists, '{who}' can {verb} it"
+                + (" and it is published" if cfg.plugin == "pgoutput" else ""),
+            )
+        )
+    return findings
+
+
+# ------------------------------------------------------------------------------------ CDC068
+
+# The signalling table of the Debezium documentation: id VARCHAR(42), type VARCHAR(32),
+# data VARCHAR(2048).
+_SIGNAL_COLUMNS = {"id": 42, "type": 32, "data": 2048}
+_TEXT_TYPES = ("varchar", "text", "bpchar")
+
+
+def _signal_target(value: str) -> tuple[str, str] | None:
+    parts = [p.strip().strip('"') for p in value.split(".")]
+    return (parts[-2], parts[-1]) if len(parts) >= 2 and all(parts[-2:]) else None
+
+
+def _signal_table(ctx: Context, cfg) -> list[Finding]:
+    value = cfg.signal_data_collection
+    if value is None:
+        return []
+    subject = "signal.data.collection"
+    target = _signal_target(value)
+    if target is None:
+        return [
+            finding(
+                ctx,
+                "CDC068",
+                "fail",
+                subject,
+                f"signal.data.collection '{value}' is not schema.table",
+                "The Debezium documentation: the fully-qualified name of the signalling table, "
+                "<schemaName>.<tableName>, case sensitive.",
+                'Set "signal.data.collection": "public.debezium_signal" (or your schema and '
+                "table).",
+            )
+        ]
+    schema, table = target
+    qualified = f"{schema}.{table}"
+    row = ctx.db.query(
+        "SELECT c.oid::bigint AS oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+        " WHERE n.nspname = %s AND c.relname = %s AND c.relkind IN ('r', 'p')",
+        (schema, table),
+    )
+    if not row:
+        return [
+            finding(
+                ctx,
+                "CDC068",
+                "fail",
+                qualified,
+                f"the signal table {qualified} does not exist",
+                "signal.data.collection names a table that is not in this database (the name is "
+                "case sensitive). Debezium does not create it, so ad hoc and incremental "
+                "snapshots cannot be started.",
+                f"CREATE TABLE {quote_ident(schema)}.{quote_ident(table)} (id VARCHAR(42) PRIMARY "
+                "KEY, type VARCHAR(32) NOT NULL, data VARCHAR(2048) NULL);",
+            )
+        ]
+    oid = row[0]["oid"]
+    cols = {
+        r["name"]: r
+        for r in ctx.db.query(
+            "SELECT a.attname::text AS name, t.typname::text AS typ, a.atttypmod::int AS typmod"
+            " FROM pg_attribute a JOIN pg_type t ON t.oid = a.atttypid"
+            " WHERE a.attrelid = %s AND a.attnum > 0 AND NOT a.attisdropped",
+            (oid,),
+        )
+    }
+    findings: list[Finding] = []
+    missing = [c for c in _SIGNAL_COLUMNS if c not in cols]
+    wrong = [c for c in _SIGNAL_COLUMNS if c in cols and cols[c]["typ"] not in _TEXT_TYPES]
+    short = [
+        f"{c} is varchar({cols[c]['typmod'] - 4}), the documentation uses varchar({n})"
+        for c, n in _SIGNAL_COLUMNS.items()
+        if c in cols and cols[c]["typ"] == "varchar" and 0 < cols[c]["typmod"] - 4 < n
+    ]
+    if missing or wrong:
+        bits = [f"missing column(s): {', '.join(missing)}"] if missing else []
+        bits += [f"column(s) not character types: {', '.join(wrong)}"] if wrong else []
+        findings.append(
+            finding(
+                ctx,
+                "CDC068",
+                "fail",
+                qualified,
+                f"the signal table {qualified} does not have the id, type and data columns",
+                "The Debezium signalling table has three character columns named id, type and "
+                f"data. Found: {', '.join(sorted(cols)) or 'none'}; " + "; ".join(bits) + ".",
+                "Recreate it as (id VARCHAR(42) PRIMARY KEY, type VARCHAR(32) NOT NULL, data "
+                "VARCHAR(2048) NULL).",
+            )
+        )
+    elif short:
+        findings.append(
+            finding(
+                ctx,
+                "CDC068",
+                "warn",
+                qualified,
+                f"the signal table {qualified} has narrower columns than the documentation",
+                "; ".join(short) + ". A longer id, type or data value is rejected by PostgreSQL "
+                "when it is inserted.",
+                "ALTER TABLE ... ALTER COLUMN ... TYPE varchar(n) with the documented sizes "
+                "(id 42, type 32, data 2048).",
+            )
+        )
+    if "source" not in cfg.signal_channels:
+        findings.append(
+            finding(
+                ctx,
+                "CDC068",
+                "warn",
+                "signal.enabled.channels",
+                "signal.data.collection is set but the source channel is not enabled",
+                f"signal.enabled.channels is '{','.join(cfg.signal_channels)}'. The table is read "
+                "through the 'source' channel, so rows inserted into it are ignored.",
+                'Add "source" to signal.enabled.channels (it is the default).',
+            )
+        )
+    if cfg.plugin == "pgoutput":
+        published, why = _in_publication(ctx, cfg, oid, qualified)
+        if published is False and cfg.autocreate_mode != "filtered":
+            name = cfg.publication_name
+            sql_name = f"{quote_ident(schema)}.{quote_ident(table)}"
+            can_fix = ctx.publication is not None
+            findings.append(
+                finding(
+                    ctx,
+                    "CDC068",
+                    "fail",
+                    qualified,
+                    f"the signal table {qualified} is not published",
+                    f"{why}. The connector reads signals from the change stream, and with pgoutput "
+                    "that carries only published tables, so no signal is ever received.",
+                    f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE {sql_name};",
+                    fix_sql=(f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE {sql_name};",)
+                    if can_fix
+                    else (),
+                    fix_kind="online" if can_fix else "",
+                )
+            )
+    if not findings:
+        findings.append(
+            finding(
+                ctx,
+                "CDC068",
+                "ok",
+                qualified,
+                f"signal table {qualified} exists with id, type and data"
+                + (" and is published" if cfg.plugin == "pgoutput" else ""),
+            )
+        )
+    return findings
+
+
+# ------------------------------------------------------------------------------------ CDC069
+
+
+def _incremental_snapshot_keys(ctx: Context, cfg) -> list[Finding]:
+    if cfg.signal_data_collection is None:
+        return []
+    keyless = [
+        t
+        for t in ctx.scope_tables
+        if t.relkind in ("r", "p") and not t.has_pk and not cfg.has_surrogate_key(t)
+    ]
+    if not keyless:
+        return [
+            finding(
+                ctx,
+                "CDC069",
+                "ok",
+                "signal.data.collection",
+                "every captured table has a primary key or a message.key.columns entry",
+            )
+        ]
+    return [
+        finding(
+            ctx,
+            "CDC069",
+            "warn",
+            t.qname,
+            f"{t.qname} has no primary key and no message.key.columns entry",
+            "The Debezium documentation: an incremental snapshot sorts each table by its primary "
+            "key and reads it in chunks. Signals are configured for this connector, so an "
+            f"incremental snapshot of {t.qname} has no key to chunk on unless one is named.",
+            "Add a primary key, set message.key.columns for the table (for example "
+            f'"{t.qname}:id"), or name the column in the surrogate-key field of the '
+            "execute-snapshot signal.",
+        )
+        for t in keyless
     ]

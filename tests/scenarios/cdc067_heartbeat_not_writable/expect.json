@@ -1,0 +1,25 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "The connector's role may read but not write the heartbeat table.",
+  "must": [
+    "CDC067:public.dbz_heartbeat"
+  ],
+  "severity": {
+    "CDC067:public.dbz_heartbeat": "fail"
+  },
+  "title_contains": {
+    "CDC067": "lacks the INSERT privilege"
+  },
+  "fix_contains": {
+    "CDC067": "GRANT INSERT ON TABLE public.dbz_heartbeat TO dbz_hb"
+  },
+  "roles": [
+    "dbz_hb"
+  ]
+}

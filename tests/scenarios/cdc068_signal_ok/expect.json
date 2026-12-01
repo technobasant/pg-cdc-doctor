@@ -1,0 +1,18 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "A correct, published signal table and keyed tables: no CDC068 or CDC069 problem.",
+  "must_not": [
+    "CDC068",
+    "CDC069"
+  ],
+  "title_contains": {
+    "CDC068": "signal table public.debezium_signal exists",
+    "CDC069": "every captured table"
+  }
+}

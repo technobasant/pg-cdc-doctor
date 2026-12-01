@@ -649,13 +649,20 @@ CHECKS: dict[str, dict[str, str]] = {
     "CDC066": {
         "area": "debezium",
         "severity": "warn",
-        "name": "no heartbeat",
-        "what": "With --debezium: heartbeat.interval.ms is 0 or absent (the default is 0).",
+        "name": "no heartbeat, or the connector never advances the slot",
+        "what": "With --debezium (or --connect-url): heartbeat.interval.ms is 0 or absent (the "
+        "default is 0), or lsn.flush.mode is 'manual', which stops the connector confirming "
+        "positions to the slot at all. The deprecated flush.lsn.source = false means the same.",
         "why": "The Debezium documentation: when many updates happen in the tracked database but "
         "few concern the captured tables, the connector rarely emits events and never sends "
         "the latest LSN back, so the server keeps WAL that was already processed. Heartbeats "
-        "let it acknowledge positions.",
-        "fix": "Set heartbeat.interval.ms to a positive value, for example 10000.",
+        "let it acknowledge positions. With lsn.flush.mode = manual the connector never "
+        "confirms a position, whatever the heartbeat: the slot's confirmed_flush_lsn stays "
+        "where it was and the server keeps all WAL from there until something else advances "
+        "the slot.",
+        "fix": "Set heartbeat.interval.ms to a positive value, for example 10000. Leave "
+        "lsn.flush.mode at connector (the default) unless another process advances the slot "
+        "on purpose.",
         "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-heartbeat-interval-ms",
     },

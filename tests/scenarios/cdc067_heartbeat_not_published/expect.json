@@ -1,0 +1,22 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "The heartbeat table exists and is writable but the publication does not carry it.",
+  "must": [
+    "CDC067:public.dbz_heartbeat"
+  ],
+  "severity": {
+    "CDC067:public.dbz_heartbeat": "warn"
+  },
+  "title_contains": {
+    "CDC067": "is not published"
+  },
+  "fix_contains": {
+    "CDC067": "ALTER PUBLICATION dbz_pub ADD TABLE public.dbz_heartbeat"
+  }
+}

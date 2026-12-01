@@ -1,0 +1,27 @@
+{
+  "connect": true,
+  "description": "--connector names a connector that is not on the Connect cluster.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "no_such_connector"
+  ],
+  "must": [
+    "CDC080:no_such_connector"
+  ],
+  "severity": {
+    "CDC080:no_such_connector": "fail"
+  },
+  "must_not": [
+    "CDC081",
+    "CDC082"
+  ],
+  "title_contains": {
+    "CDC080": "is not on the Connect cluster"
+  }
+}

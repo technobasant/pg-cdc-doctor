@@ -11,6 +11,7 @@ from fakes import FakeDb
 from pg_cdc_doctor import cli, profiles
 from pg_cdc_doctor.checks.catalog import CHECKS, docs_url
 from pg_cdc_doctor.connect import ConnectError
+from pg_cdc_doctor.connect_rest import ConnectSession
 from pg_cdc_doctor.model import Context, Finding, Options
 
 SECRET = "hunter2-very-secret"
@@ -213,6 +214,14 @@ def world(monkeypatch):
     monkeypatch.setattr(cli, "connect", connect)
     monkeypatch.setattr(cli, "build_context", build_context)
     monkeypatch.setattr(cli, "run_checks", lambda ctx: list(w.findings))
+    # --connect-url would open a real HTTP connection: hand back an unreachable session instead
+    monkeypatch.setattr(
+        cli.connect_rest,
+        "open_session",
+        lambda url, wanted, dbname: ConnectSession(
+            client=None, url=url, wanted=wanted, dbname=dbname, error="stub"
+        ),
+    )
     return w
 
 
