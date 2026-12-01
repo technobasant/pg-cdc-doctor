@@ -1,0 +1,14 @@
+{
+  "description": "wal_sender_timeout = 0 with --consumer dms: DMS documents 0 as valid.",
+  "args": [
+    "--consumer",
+    "dms"
+  ],
+  "server_args": [
+    "wal_sender_timeout=0"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC005"
+  ]
+}

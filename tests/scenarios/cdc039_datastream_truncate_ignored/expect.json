@@ -1,0 +1,15 @@
+{
+  "description": "The publication publishes TRUNCATE; Datastream ignores it: info only.",
+  "args": [
+    "--consumer",
+    "datastream",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC039:p"
+  ],
+  "severity": {
+    "CDC039:p": "info"
+  }
+}

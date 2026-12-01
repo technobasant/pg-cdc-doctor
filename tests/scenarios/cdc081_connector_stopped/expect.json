@@ -1,0 +1,42 @@
+{
+  "connect": true,
+  "description": "A STOPPED connector does not read its slot: CDC081 warns and says how much WAL the slot holds.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc081stop"
+    },
+    {
+      "stop": "sc081stop"
+    },
+    {
+      "wait_slot_idle": "sc081stop_slot"
+    },
+    {
+      "sql": "INSERT INTO customers SELECT g, 'w' || g FROM generate_series(6, 20) g;"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc081stop"
+  ],
+  "must": [
+    "CDC081:sc081stop"
+  ],
+  "severity": {
+    "CDC081:sc081stop": "warn"
+  },
+  "title_contains": {
+    "CDC081": "connector is STOPPED"
+  },
+  "detail_contains": {
+    "CDC081": "is not being read and holds"
+  }
+}

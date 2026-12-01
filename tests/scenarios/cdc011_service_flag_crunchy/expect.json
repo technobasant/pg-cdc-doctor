@@ -1,0 +1,24 @@
+{
+  "description": "--service crunchy on a plain server with wal_level = replica: Crunchy Bridge has no SQL marker, so the flag names it; CDC011 says it was set by hand and the CDC001 fix names the Crunchy Bridge documentation.",
+  "args": [
+    "--service",
+    "crunchy"
+  ],
+  "server_args": [
+    "wal_level=replica"
+  ],
+  "must": [
+    "CDC001:wal_level",
+    "CDC011:crunchy"
+  ],
+  "detail_contains": {
+    "CDC011": [
+      "Set with --service crunchy"
+    ]
+  },
+  "fix_contains": {
+    "CDC001": [
+      "Crunchy Bridge"
+    ]
+  }
+}

@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
-from ..util import format_size
+from ..util import format_age, format_size, quote_literal
 from ._base import finding
+
+
+def _plugin_name(plugin: str | None) -> str | None:
+    """The name vendors use: pglogical's output plugin is registered as pglogical_output."""
+    return "pglogical" if plugin == "pglogical_output" else plugin
 
 
 def run(ctx: Context) -> list[Finding]:
@@ -16,10 +21,17 @@ def run(ctx: Context) -> list[Finding]:
         "SELECT count(*)::int AS n FROM pg_attribute"
         " WHERE attrelid = 'pg_replication_slots'::regclass AND attname = 'synced'"
     )["n"]
+    # inactive_since arrived in PostgreSQL 17, in the same release as synced.
+    inactive = (
+        "extract(epoch FROM clock_timestamp() - inactive_since)::float8"
+        if has_synced
+        else "NULL::float8"
+    )
     rows = db.query(
         "SELECT slot_name::text AS slot_name, slot_type::text AS slot_type,"
         " plugin::text AS plugin, database::text AS database, active,"
         f" {'coalesce(synced, false)' if has_synced else 'false'} AS synced,"
+        f" {inactive} AS inactive_seconds,"
         " wal_status::text AS wal_status,"
         f" pg_wal_lsn_diff({lsn_fn}, restart_lsn)::bigint AS retained"
         " FROM pg_replication_slots ORDER BY slot_name"
@@ -73,6 +85,7 @@ def run(ctx: Context) -> list[Finding]:
                 if retained is not None
                 else "unknown (the slot is invalidated)"
             )
+            idle = r.get("inactive_seconds")
             out.append(
                 finding(
                     ctx,
@@ -81,9 +94,16 @@ def run(ctx: Context) -> list[Finding]:
                     slot,
                     f"logical slot is inactive; retained WAL {amount}",
                     "Nothing is consuming the slot, so the primary keeps WAL for it and the "
-                    "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn).",
+                    "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn)."
+                    + (f" Inactive for {format_age(idle)}." if idle is not None else ""),
                     f"Restart the consumer, or drop the slot if it is gone: "
                     f"SELECT pg_drop_replication_slot('{slot}');",
+                    fix_sql=(
+                        "-- Only if no consumer will ever read this slot again: the slot's "
+                        "position is lost.\n"
+                        f"SELECT pg_drop_replication_slot({quote_literal(slot)});",
+                    ),
+                    fix_kind="destructive",
                 )
             )
         if retained is not None and retained > limit:
@@ -113,6 +133,7 @@ def run(ctx: Context) -> list[Finding]:
         )
 
     if named:
+        allowed = tuple(ctx.profile.plugins.value) if ctx.profile.plugins else ("pgoutput",)
         match = [r for r in rows if r["slot_name"] == named]
         if not match:
             out.append(
@@ -126,22 +147,31 @@ def run(ctx: Context) -> list[Finding]:
                     "slot and wal_level = logical).",
                 )
             )
-        elif match[0]["slot_type"] != "logical" or match[0]["plugin"] != "pgoutput":
+        elif match[0]["slot_type"] != "logical" or _plugin_name(match[0]["plugin"]) not in allowed:
             plugin = match[0]["plugin"] or "none (a physical slot)"
+            wanted = " or ".join(allowed)
+            rule = ctx.profile.plugins
             out.append(
                 finding(
                     ctx,
                     "CDC023",
                     "warn",
                     named,
-                    f"slot '{named}' uses plugin {plugin}, not pgoutput",
-                    "A pgoutput consumer cannot use a slot created with another plugin.",
+                    f"slot '{named}' uses plugin {plugin}, not {wanted}",
+                    f"{ctx.profile.title if rule else 'A pgoutput consumer'} cannot use a slot "
+                    "created with another plugin." + (f" Source: {rule.source}" if rule else ""),
                     f"Drop the slot (SELECT pg_drop_replication_slot('{named}')) and let the "
                     "consumer create it, or use another slot name.",
                 )
             )
         else:
             out.append(
-                finding(ctx, "CDC023", "ok", named, f"slot '{named}' exists and uses pgoutput")
+                finding(
+                    ctx,
+                    "CDC023",
+                    "ok",
+                    named,
+                    f"slot '{named}' exists and uses {_plugin_name(match[0]['plugin'])}",
+                )
             )
     return out

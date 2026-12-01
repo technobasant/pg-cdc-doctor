@@ -1,0 +1,43 @@
+{
+  "connect": true,
+  "description": "A healthy running connector: the offsets JSON has the observed shape and the slot is at or behind the committed offset.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc082ok"
+    },
+    {
+      "sql": "INSERT INTO customers SELECT g, 'w' || g FROM generate_series(6, 20) g;"
+    },
+    {
+      "wait_settled": "sc082ok"
+    },
+    {
+      "check_offsets_shape": "sc082ok"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc082ok"
+  ],
+  "must_not": [
+    "CDC080",
+    "CDC081",
+    "CDC082",
+    "CDC083"
+  ],
+  "max_fail": 0,
+  "title_contains": {
+    "CDC080": "1 checked",
+    "CDC081": "RUNNING",
+    "CDC082": "at or behind",
+    "CDC083": "none is shared"
+  }
+}

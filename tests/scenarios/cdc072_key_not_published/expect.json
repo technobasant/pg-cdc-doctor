@@ -1,0 +1,33 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC072",
+    "CDC074"
+  ],
+  "severity": {
+    "CDC072": "fail"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "publisher",
+        "sql": "UPDATE orders SET amount = 0 WHERE id = 1"
+      },
+      {
+        "on": "subscriber",
+        "sleep": 7
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "did not send replica identity column"
+      }
+    ]
+  }
+}

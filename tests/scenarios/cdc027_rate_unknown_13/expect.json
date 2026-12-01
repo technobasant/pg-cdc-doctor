@@ -1,0 +1,13 @@
+{
+  "description": "PostgreSQL 13 has no pg_stat_wal: the WAL rate is unknown without --sample.",
+  "max_version": 13,
+  "must": [
+    "CDC027:max_slot_wal_keep_size"
+  ],
+  "severity": {
+    "CDC027:max_slot_wal_keep_size": "info"
+  },
+  "detail_contains": {
+    "CDC027": "--sample"
+  }
+}

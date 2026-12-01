@@ -1,0 +1,16 @@
+{
+  "description": "Datastream wants max_wal_senders greater than max_replication_slots; the defaults are both 10.",
+  "args": [
+    "--consumer",
+    "datastream"
+  ],
+  "must": [
+    "CDC016:max_wal_senders"
+  ],
+  "severity": {
+    "CDC016:max_wal_senders": "warn"
+  },
+  "title_contains": {
+    "CDC016": "asks for at least 11"
+  }
+}

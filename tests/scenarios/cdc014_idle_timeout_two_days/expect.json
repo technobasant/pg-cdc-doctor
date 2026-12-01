@@ -1,0 +1,11 @@
+{
+  "description": "idle_replication_slot_timeout of 2 days is long enough for an outage: ok. The scenario asserts no fail or warn finding: ok findings are not part of the harness comparison.",
+  "min_version": 18,
+  "server_args": [
+    "idle_replication_slot_timeout=2d"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC014"
+  ]
+}

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
+from ..profiles import Rule
 from ..util import format_age
+from . import service
 from ._base import finding
 
 AREA = "server"
@@ -11,29 +13,112 @@ AREA = "server"
 
 _EOL = {13: "November 2025", 14: "November 2026"}  # community end-of-life, major -> month
 
-MANAGED_PROBES = ("rds.extensions", "cloudsql.logical_decoding", "azure.extensions")
+_GENERIC_KNOBS = (
+    " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
+    "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
+    "none was detected here (--service names one by hand)."
+)
+
+WAL_LEVEL_FIX_SQL = ("ALTER SYSTEM SET wal_level = 'logical';",)
 
 
-def detect_managed(settings: dict[str, str], has_rds_superuser: bool) -> list[str]:
-    """Best-effort detection of managed PostgreSQL services from role and setting names."""
-    found = []
-    if has_rds_superuser or "rds.extensions" in settings:
-        found.append("rds")
-    if "cloudsql.logical_decoding" in settings:
-        found.append("cloudsql")
-    if "azure.extensions" in settings:
-        found.append("azure")
-    return found
+def _managed_fix_suffix(ctx: Context) -> str:
+    """The managed-service part of the CDC001 fix, from checks/service.detect (or --service):
+    the knob of the service in use, then of any other service whose markers were seen."""
+    hits = ctx.facts.get("service_markers", {})
+    services = [ctx.service] if ctx.service else []
+    services += [s for s in service.PRIORITY if s in hits and s not in services]
+    if not services:
+        return _GENERIC_KNOBS
+    how = " ".join(
+        f"{service.LABELS.get(s, s)}: {service._instruction(s, 'wal_level', 'logical', False)}."
+        for s in services
+    )
+    how = " " + how
+    if not ctx.facts.get("service_forced"):
+        how += " Managed-service detection is best-effort (CDC011)."
+    return how
 
 
-_MANAGED_FIX = {
-    "rds": "RDS/Aurora (detected): set rds.logical_replication = 1 in the DB parameter group "
-    "and reboot.",
-    "cloudsql": "Cloud SQL (detected): set the cloudsql.logical_decoding flag to on (restarts "
-    "the instance).",
-    "azure": "Azure Database for PostgreSQL Flexible Server (detected): set the wal_level server "
-    "parameter to LOGICAL and restart.",
-}
+def _replica_on_19(ctx: Context) -> Finding:
+    """wal_level = replica on PostgreSQL 19: decoding is on only while a logical slot exists.
+
+    Measured on 19.0: effective_wal_level reads 'replica' with no logical slot and 'logical' from
+    the moment pg_create_logical_replication_slot() returns; a pgoutput slot decodes; after the
+    last logical slot is dropped it falls back to 'replica' within milliseconds on an idle server.
+    """
+    effective = ctx.settings.get("effective_wal_level", "")
+    if effective == "logical":
+        state = (
+            "effective_wal_level is 'logical' right now, because a logical replication slot exists."
+        )
+    elif effective:
+        state = (
+            f"effective_wal_level is '{effective}' right now: no logical replication slot "
+            "exists, so logical decoding is off and the server writes no logical-level WAL."
+        )
+    else:
+        state = "effective_wal_level could not be read."
+    detail = (
+        f"wal_level = 'replica'. {state} PostgreSQL 19 switches logical decoding on when the "
+        "first logical slot is created, so a connector can still create its slot. It switches "
+        "logical decoding off again, asynchronously, after the last logical slot is dropped or "
+        "invalidated, and that invalidates logical slots on standbys. A connector or tool that "
+        "checks wal_level itself may refuse to start; connector documentation lists "
+        "wal_level = logical as a prerequisite."
+    )
+    fix = (
+        "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
+        "postgresql.conf) and restart PostgreSQL, so logical decoding stays on whether or not a "
+        "logical slot exists." + _managed_fix_suffix(ctx)
+    )
+    return finding(
+        ctx,
+        "CDC001",
+        "warn",
+        "wal_level",
+        "wal_level is replica: logical decoding runs only while a logical slot exists",
+        detail,
+        fix,
+        fix_sql=WAL_LEVEL_FIX_SQL,
+        fix_kind="restart",
+    )
+
+
+def wal_level_finding(ctx: Context) -> Finding:
+    """CDC001. PostgreSQL 19 no longer needs wal_level = logical to decode: see _replica_on_19."""
+    wal_level = ctx.settings.get("wal_level", "")
+    if wal_level == "logical":
+        return finding(ctx, "CDC001", "ok", "wal_level", "wal_level is logical")
+    if ctx.major >= 19 and wal_level == "replica":
+        return _replica_on_19(ctx)
+    fix = (
+        "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
+        "postgresql.conf) and restart PostgreSQL." + _managed_fix_suffix(ctx)
+    )
+    if ctx.major >= 19:  # only 'minimal' is left on 19
+        detail = (
+            "A replication slot needs wal_level = replica or higher; with 'minimal' a logical "
+            "replication slot cannot be created and no CDC consumer can start. "
+            "wal_level = logical is the setting that keeps logical decoding on permanently. "
+            "Changing it needs a restart."
+        )
+    else:
+        detail = (
+            "Logical decoding needs wal_level = logical; a logical replication slot cannot "
+            "be created and no CDC consumer can start. Changing it needs a restart."
+        )
+    return finding(
+        ctx,
+        "CDC001",
+        "fail",
+        "wal_level",
+        f"wal_level is '{wal_level}', not 'logical'",
+        detail,
+        fix,
+        fix_sql=WAL_LEVEL_FIX_SQL,
+        fix_kind="restart",
+    )
 
 
 def version_findings(ctx: Context) -> list[Finding]:
@@ -65,46 +150,7 @@ def run(ctx: Context) -> list[Finding]:
     out = version_findings(ctx)
 
     # CDC001
-    wal_level = s.get("wal_level", "")
-    if wal_level != "logical":
-        has_rds = bool(db.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_superuser'"))
-        # current_setting(name, true) also sees settings pg_settings does not list.
-        probed = {
-            r["name"]: r["val"]
-            for r in db.query(
-                "SELECT n AS name, current_setting(n, true) AS val FROM unnest(%s::text[]) AS n",
-                (list(MANAGED_PROBES),),
-            )
-            if r["val"] is not None
-        }
-        managed = detect_managed({**s, **probed}, has_rds)
-        hints = " ".join(_MANAGED_FIX[m] for m in managed)
-        fix = (
-            "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
-            "postgresql.conf) and restart PostgreSQL."
-        )
-        if hints:
-            fix += " " + hints + " Managed-service detection is best-effort."
-        else:
-            fix += (
-                " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
-                "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
-                "none was detected here."
-            )
-        out.append(
-            finding(
-                ctx,
-                "CDC001",
-                "fail",
-                "wal_level",
-                f"wal_level is '{wal_level}', not 'logical'",
-                "Logical decoding needs wal_level = logical; a logical replication slot cannot "
-                "be created and no CDC consumer can start. Changing it needs a restart.",
-                fix,
-            )
-        )
-    else:
-        out.append(finding(ctx, "CDC001", "ok", "wal_level", "wal_level is logical"))
+    out.append(wal_level_finding(ctx))
 
     # CDC002
     max_slots = int(s["max_replication_slots"])
@@ -131,6 +177,13 @@ def run(ctx: Context) -> list[Finding]:
             "pg_drop_replication_slot()."
             if sev != "ok"
             else "",
+            fix_sql=(
+                f"-- {used} of {max_slots} slots are in use: this leaves two free.\n"
+                f"ALTER SYSTEM SET max_replication_slots = {used + 2};",
+            )
+            if sev != "ok"
+            else (),
+            fix_kind="restart" if sev != "ok" else "",
         )
     )
 
@@ -152,6 +205,11 @@ def run(ctx: Context) -> list[Finding]:
                 "connection that can be open at the same time: the CDC consumers, the physical "
                 "standbys and every pg_basebackup run. It is not derived from "
                 "max_replication_slots, because a slot can exist without a connection.",
+                fix_sql=(
+                    f"-- {active} of {max_senders} WAL senders are in use: this leaves two free.\n"
+                    f"ALTER SYSTEM SET max_wal_senders = {active + 2};",
+                ),
+                fix_kind="restart",
             )
         )
     else:
@@ -192,7 +250,10 @@ def run(ctx: Context) -> list[Finding]:
         )
 
     # CDC005
-    if s.get("wal_sender_timeout") == "0":
+    rule = ctx.profile.wal_sender_timeout
+    if rule is not None and s.get("wal_sender_timeout") is not None:
+        out.append(_sender_timeout_for_profile(ctx, rule))
+    elif s.get("wal_sender_timeout") == "0":
         out.append(
             finding(
                 ctx,
@@ -213,6 +274,65 @@ def run(ctx: Context) -> list[Finding]:
     out.extend(_prepared_xacts(ctx))
     out.extend(_long_xacts(ctx))
     return out
+
+
+def _sender_timeout_for_profile(ctx: Context, rule: Rule) -> Finding:
+    """CDC005 when --consumer names a profile with a wal_sender_timeout rule: that rule replaces
+    the generic "0 is bad" reading (DMS and Datastream accept 0, Fivetran accepts only 0)."""
+    spec = rule.value
+    lo, hi, zero_ok = spec.get("min_ms"), spec.get("max_ms"), spec["zero_ok"]
+    try:
+        t = int(ctx.settings["wal_sender_timeout"])
+    except ValueError:
+        return finding(
+            ctx, "CDC005", "ok", "wal_sender_timeout", "wal_sender_timeout could not be read"
+        )
+    title = ctx.profile.title
+    in_range = (lo is None or t >= lo) and (hi is None or t <= hi)
+    if zero_ok if t == 0 else in_range:
+        return finding(
+            ctx,
+            "CDC005",
+            "ok",
+            "wal_sender_timeout",
+            f"wal_sender_timeout is {t} ms, within what {title} documents",
+        )
+    parts = []
+    if zero_ok:
+        parts.append("0")
+    if lo is not None or hi is not None:
+        if hi == 0:
+            pass  # "only 0": the zero branch above says it all
+        elif lo is not None and hi is not None:
+            parts.append(f"{lo} to {hi} ms")
+        elif lo is not None:
+            parts.append(f"at least {lo} ms")
+        else:
+            parts.append(f"at most {hi} ms")
+    want = " or ".join(parts) if parts else "a non-zero value"
+    if t == 0 or (hi is not None and t > hi):
+        target = hi if (hi is not None and t > hi) else (lo or 60000)
+    else:
+        target = lo
+    note = f" ({rule.note})" if rule.note else ""
+    return finding(
+        ctx,
+        "CDC005",
+        "warn",
+        "wal_sender_timeout",
+        f"wal_sender_timeout is {t} ms, {title} documents {want}",
+        f"{title} expects wal_sender_timeout of {want}{note}; this server has {t} ms. "
+        f"Source: {rule.source}",
+        f"Set wal_sender_timeout to {target} ms"
+        + (" (reload is enough)." if target is not None else "."),
+        fix_sql=(
+            f"ALTER SYSTEM SET wal_sender_timeout = '{target}ms';",
+            "-- no restart needed\nSELECT pg_reload_conf();",
+        )
+        if target is not None
+        else (),
+        fix_kind="online" if target is not None else "",
+    )
 
 
 def _size_setting(s: dict[str, str]) -> str:

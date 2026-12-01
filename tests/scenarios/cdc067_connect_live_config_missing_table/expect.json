@@ -1,0 +1,36 @@
+{
+  "connect": true,
+  "description": "The configuration comes from the REST API: a heartbeat query on a missing table fails CDC067 while the task stays RUNNING (CDC081 ok).",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc067live"
+    },
+    {
+      "sleep": 5
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc067live"
+  ],
+  "must": [
+    "CDC067:public.no_heartbeat"
+  ],
+  "severity": {
+    "CDC067:public.no_heartbeat": "fail"
+  },
+  "must_not": [
+    "CDC081"
+  ],
+  "title_contains": {
+    "CDC081": "RUNNING"
+  }
+}

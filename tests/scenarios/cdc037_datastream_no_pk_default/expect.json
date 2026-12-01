@@ -1,0 +1,18 @@
+{
+  "description": "Datastream needs FULL or USING INDEX on a table without a primary key; the finding offers FULL.",
+  "args": [
+    "--consumer",
+    "datastream",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC037:public.no_pk"
+  ],
+  "severity": {
+    "CDC037:public.no_pk": "fail"
+  },
+  "fix_contains": {
+    "CDC037": "REPLICA IDENTITY FULL or USING INDEX"
+  }
+}

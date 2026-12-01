@@ -1,0 +1,35 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC071",
+    "CDC074"
+  ],
+  "severity": {
+    "CDC071": "fail"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "wait_ready": false,
+    "steps": [
+      {
+        "on": "subscriber",
+        "sleep": 8
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "is missing"
+      },
+      {
+        "on": "subscriber",
+        "query": "SELECT count(*) FROM pg_subscription_rel WHERE srsubstate <> 'r'",
+        "contains": "1"
+      }
+    ]
+  }
+}

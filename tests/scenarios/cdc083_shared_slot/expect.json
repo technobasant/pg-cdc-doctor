@@ -1,0 +1,32 @@
+{
+  "connect": true,
+  "description": "Two connectors name the same slot.name on the same database: CDC083 fails.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc083a"
+    },
+    {
+      "register": "connector2.json",
+      "until": "none"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}"
+  ],
+  "must": [
+    "CDC083:shared_slot"
+  ],
+  "severity": {
+    "CDC083:shared_slot": "fail"
+  },
+  "title_contains": {
+    "CDC083": "is used by 2 connectors"
+  }
+}

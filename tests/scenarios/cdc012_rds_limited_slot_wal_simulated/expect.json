@@ -1,0 +1,12 @@
+{
+  "description": "Simulated RDS with the default 5GB max_slot_wal_keep_size of the harness: no unread-slot risk is reported.",
+  "must": [
+    "CDC011:rds"
+  ],
+  "must_not": [
+    "CDC012"
+  ],
+  "roles": [
+    "rds_superuser"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "description": "Subscriber table has a primary key but REPLICA IDENTITY FULL: the apply worker falls back to the primary key on every version, so UPDATE and DELETE apply and CDC072 is ok.",
+  "min_version": 99,
+  "must_not": [
+    "CDC072"
+  ],
+  "native": {
+    "versions": [
+      13,
+      16
+    ],
+    "must_ok": [
+      "CDC072"
+    ],
+    "steps": [
+      {
+        "on": "publisher",
+        "sql": "UPDATE orders SET amount = 0 WHERE id = 1"
+      },
+      {
+        "on": "publisher",
+        "sql": "DELETE FROM orders WHERE id = 2"
+      },
+      {
+        "on": "subscriber",
+        "wait": "SELECT (SELECT amount FROM orders WHERE id = 1) = 0 AND NOT EXISTS (SELECT 1 FROM orders WHERE id = 2)",
+        "seconds": 30
+      }
+    ]
+  }
+}

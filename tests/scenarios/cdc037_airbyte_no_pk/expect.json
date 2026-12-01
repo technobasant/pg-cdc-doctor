@@ -1,0 +1,19 @@
+{
+  "description": "Airbyte replicates only tables with a primary key.",
+  "args": [
+    "--consumer",
+    "airbyte",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC037:public.no_pk"
+  ],
+  "must_not": [
+    "CDC037:public.with_pk"
+  ],
+  "severity": {
+    "CDC037:public.no_pk": "fail"
+  },
+  "exit_code": 1
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sc081fail",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc081fail",
+    "slot.name": "sc081fail_slot",
+    "publication.name": "sc081fail_pub",
+    "publication.autocreate.mode": "disabled",
+    "table.include.list": "public\\.customers"
+  }
+}

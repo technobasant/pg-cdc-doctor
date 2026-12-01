@@ -11,7 +11,27 @@ from ._base import finding
 _VARATTNO = re.compile(r":varattno (\d+)")
 
 
+def _publish_list(truncate: bool) -> str:
+    """The full publish list for CDC041: insert, update and delete, and truncate only when the
+    publication already publishes it (the fix must not switch TRUNCATE on, see CDC039)."""
+    return "insert, update, delete" + (", truncate" if truncate else "")
+
+
+def _create_publication(ctx: Context, name: str) -> tuple[str, ...]:
+    """CREATE PUBLICATION for CDC040, only when the tables are known: they were named with
+    --tables. Without that the scope is every user table, which is not a list to publish."""
+    if ctx.opts.tables is None or not ctx.scope_tables:
+        return ()
+    tables = ", ".join(t.sql_name for t in ctx.scope_tables)
+    return (f"CREATE PUBLICATION {quote_ident(name)} FOR TABLE {tables};",)
+
+
 def run(ctx: Context) -> list[Finding]:
+    needs = ctx.profile.needs_publication
+    if needs is not None and needs.value is False:
+        # The consumer does not read a publication (DMS with pglogical or test_decoding, Striim
+        # with wal2json): CDC040-CDC044 would fail a setup that is correct for it.
+        return []
     out: list[Finding] = []
     if ctx.pub_missing is not None:
         out.append(
@@ -24,6 +44,8 @@ def run(ctx: Context) -> list[Finding]:
                 "A pgoutput consumer started with a missing publication fails or streams nothing.",
                 f"CREATE PUBLICATION {quote_ident(ctx.pub_missing)} FOR TABLE ... as a suitably "
                 "privileged role, or fix the publication name.",
+                fix_sql=_create_publication(ctx, ctx.pub_missing),
+                fix_kind="online" if _create_publication(ctx, ctx.pub_missing) else "",
             )
         )
         return out
@@ -44,6 +66,11 @@ def run(ctx: Context) -> list[Finding]:
                     "downstream copy drifts silently.",
                     f"ALTER PUBLICATION {quote_ident(pub.name)} SET (publish = "
                     "'insert, update, delete, truncate');",
+                    fix_sql=(
+                        f"ALTER PUBLICATION {quote_ident(pub.name)} SET (publish = "
+                        f"'{_publish_list(pub.truncate)}');",
+                    ),
+                    fix_kind="online",
                 )
             )
 
@@ -62,6 +89,10 @@ def run(ctx: Context) -> list[Finding]:
                         f"{t.qname} is not in publication '{pub.name}'",
                         "No change events will arrive for it from this publication.",
                         f"ALTER PUBLICATION {quote_ident(pub.name)} ADD TABLE {t.sql_name};",
+                        fix_sql=(
+                            f"ALTER PUBLICATION {quote_ident(pub.name)} ADD TABLE {t.sql_name};",
+                        ),
+                        fix_kind="online",
                     )
                 )
 

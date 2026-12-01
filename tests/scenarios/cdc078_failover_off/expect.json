@@ -1,0 +1,47 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC078"
+  ],
+  "severity": {
+    "CDC078": "warn"
+  },
+  "fix_contains": {
+    "CDC078": "failover = true"
+  },
+  "consequence": [
+    {
+      "on": "subscriber",
+      "query": "SELECT subfailover FROM pg_subscription WHERE subname = 'sub_native'",
+      "contains": "False"
+    }
+  ],
+  "native": {
+    "versions": [
+      17,
+      19
+    ],
+    "publisher_standby": true,
+    "apply_fix": {
+      "CDC078": "subscriber"
+    },
+    "fix_wait": 3,
+    "after_fix": {
+      "must_not": [
+        "CDC078"
+      ],
+      "consequence": [
+        {
+          "on": "subscriber",
+          "query": "SELECT subfailover FROM pg_subscription WHERE subname = 'sub_native'",
+          "contains": "True"
+        },
+        {
+          "on": "publisher",
+          "query": "SELECT failover FROM pg_replication_slots WHERE slot_name = 'sub_native'",
+          "contains": "True"
+        }
+      ]
+    }
+  }
+}

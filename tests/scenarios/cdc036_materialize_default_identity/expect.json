@@ -1,0 +1,22 @@
+{
+  "description": "Materialize accepts only REPLICA IDENTITY FULL: a table with the default identity fails, one with FULL passes.",
+  "args": [
+    "--consumer",
+    "materialize",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC036:public.t"
+  ],
+  "must_not": [
+    "CDC036:public.ok_t"
+  ],
+  "severity": {
+    "CDC036:public.t": "fail"
+  },
+  "fix_contains": {
+    "CDC036": "REPLICA IDENTITY FULL"
+  },
+  "exit_code": 1
+}

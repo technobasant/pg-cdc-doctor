@@ -1,0 +1,16 @@
+{
+  "description": "The default 60 s wal_sender_timeout with --consumer datastream, which wants 0 or 10 minutes.",
+  "args": [
+    "--consumer",
+    "datastream"
+  ],
+  "must": [
+    "CDC005:wal_sender_timeout"
+  ],
+  "severity": {
+    "CDC005:wal_sender_timeout": "warn"
+  },
+  "title_contains": {
+    "CDC005": "at least 600000 ms"
+  }
+}

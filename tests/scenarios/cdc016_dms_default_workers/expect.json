@@ -1,0 +1,16 @@
+{
+  "description": "Default max_worker_processes (8) is below the sum DMS documents (logical workers + autovacuum workers + parallel workers).",
+  "args": [
+    "--consumer",
+    "dms"
+  ],
+  "must": [
+    "CDC016:max_worker_processes"
+  ],
+  "severity": {
+    "CDC016:max_worker_processes": "warn"
+  },
+  "fix_contains": {
+    "CDC016": "Raise max_worker_processes"
+  }
+}

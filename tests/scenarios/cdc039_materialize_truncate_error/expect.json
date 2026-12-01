@@ -1,0 +1,18 @@
+{
+  "description": "The publication publishes TRUNCATE (the default); Materialize stops on it.",
+  "args": [
+    "--consumer",
+    "materialize",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC039:p"
+  ],
+  "severity": {
+    "CDC039:p": "warn"
+  },
+  "fix_contains": {
+    "CDC039": "publish list"
+  }
+}

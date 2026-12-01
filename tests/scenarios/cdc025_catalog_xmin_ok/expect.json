@@ -1,0 +1,10 @@
+{
+  "description": "A fresh slot holds back almost no transaction IDs: ok. The scenario asserts no fail or warn finding: ok findings are not part of the harness comparison.",
+  "server_args": [
+    "autovacuum_freeze_max_age=100000"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC025"
+  ]
+}

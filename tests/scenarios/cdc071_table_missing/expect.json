@@ -1,0 +1,37 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC071",
+    "CDC079"
+  ],
+  "severity": {
+    "CDC071": "fail"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "DROP TABLE orders"
+      },
+      {
+        "on": "publisher",
+        "sql": "INSERT INTO orders VALUES (1000, 'late', 1)"
+      },
+      {
+        "on": "subscriber",
+        "sleep": 6
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "target relation \"public.orders\" does not exist"
+      }
+    ]
+  }
+}

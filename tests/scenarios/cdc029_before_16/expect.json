@@ -1,0 +1,16 @@
+{
+  "description": "Before PostgreSQL 16 a standby cannot create or read a logical slot.",
+  "pair": true,
+  "max_version": 15,
+  "args": [
+    "--dsn",
+    "{standby_dsn}"
+  ],
+  "must": [
+    "CDC029:server"
+  ],
+  "severity": {
+    "CDC029:server": "fail"
+  },
+  "exit_code": 1
+}

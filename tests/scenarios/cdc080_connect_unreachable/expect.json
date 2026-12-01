@@ -1,0 +1,26 @@
+{
+  "args": [
+    "--connect-url",
+    "http://127.0.0.1:1",
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "--connect-url points at a port where nothing listens: CDC080 fails and nothing else about Connect is reported.",
+  "must": [
+    "CDC080"
+  ],
+  "severity": {
+    "CDC080": "fail"
+  },
+  "title_contains": {
+    "CDC080": "does not answer"
+  },
+  "must_not": [
+    "CDC081",
+    "CDC082",
+    "CDC083"
+  ]
+}

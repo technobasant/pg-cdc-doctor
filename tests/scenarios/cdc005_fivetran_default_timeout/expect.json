@@ -1,0 +1,19 @@
+{
+  "description": "The default 60 s wal_sender_timeout with --consumer fivetran, which wants 0.",
+  "args": [
+    "--consumer",
+    "fivetran"
+  ],
+  "must": [
+    "CDC005:wal_sender_timeout"
+  ],
+  "severity": {
+    "CDC005:wal_sender_timeout": "warn"
+  },
+  "title_contains": {
+    "CDC005": "documents 0"
+  },
+  "fix_contains": {
+    "CDC005": "0 ms"
+  }
+}

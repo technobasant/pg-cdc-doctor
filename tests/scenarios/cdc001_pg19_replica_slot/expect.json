@@ -1,0 +1,28 @@
+{
+  "description": "PostgreSQL 19, wal_level = replica, and a logical slot exists, so effective_wal_level is logical right now. CDC001 is a warn, not a fail: decoding works while the slot exists, but dropping the last logical slot turns it off.",
+  "detail_contains": {
+    "CDC001": [
+      "effective_wal_level is 'logical' right now",
+      "invalidates logical slots on standbys",
+      "may refuse to start"
+    ]
+  },
+  "exit_code": 0,
+  "fix_contains": {
+    "CDC001": "wal_level = logical"
+  },
+  "max_fail": 0,
+  "min_version": 19,
+  "must": [
+    "CDC001:wal_level"
+  ],
+  "server_args": [
+    "wal_level=replica"
+  ],
+  "severity": {
+    "CDC001:wal_level": "warn"
+  },
+  "title_contains": {
+    "CDC001": "logical decoding runs only while a logical slot exists"
+  }
+}

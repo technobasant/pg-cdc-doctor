@@ -80,12 +80,14 @@ _ALLOWED_SQL = re.compile(r"^\s*(select|show)\b", re.IGNORECASE)
 _ALLOWED_FUNCTIONS = frozenset(
     {
         # functions the tool's queries call
+        "age",
         "clock_timestamp",
         "count",
         "current_database",
         "current_setting",
         "extract",
         "has_database_privilege",
+        "has_sequence_privilege",
         "has_table_privilege",
         "left",
         "make_interval",
@@ -93,10 +95,12 @@ _ALLOWED_FUNCTIONS = frozenset(
         "pg_backend_pid",
         "pg_control_system",
         "pg_current_wal_lsn",
+        "pg_get_sequence_data",  # 19: last_value and page_lsn of a sequence, read-only (CDC073)
         "pg_has_role",
         "pg_is_in_recovery",
         "pg_last_wal_replay_lsn",
         "pg_partition_ancestors",
+        "pg_table_size",
         "pg_wal_lsn_diff",
         "unnest",
         "version",

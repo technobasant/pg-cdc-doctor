@@ -1,0 +1,164 @@
+name: pg-cdc-doctor
+description: >-
+  Read-only check that a PostgreSQL database is ready for logical-replication CDC. Writes the
+  report to the job summary, the JSON report to a file, and fails the step on findings.
+author: Basant Bhattarai
+
+inputs:
+  dsn:
+    description: >-
+      Connection string of the database to check. Pass it from a secret. Without it the libpq
+      PG* environment variables of the job are used.
+    required: false
+    default: ""
+  args:
+    description: >-
+      Extra arguments for `pg-cdc-doctor check`, split like a shell would, for example
+      `--publication cdc_pub --slot cdc_slot --consumer debezium --ignore CDC004`. Do not pass
+      --dsn, --format, --json-out or --fail-on here: they have inputs or are set by the action.
+    required: false
+    default: ""
+  version:
+    description: >-
+      pg-cdc-doctor version from PyPI, for example `0.2.0`, or `latest`. Pin it in CI so a new
+      release cannot change the result of a pull request.
+    required: false
+    default: latest
+  fail-on:
+    description: >-
+      `fail` fails the step on a fail finding; `warn` also fails it on a warn finding.
+    required: false
+    default: fail
+  package:
+    description: >-
+      Advanced: a pip requirement, path or URL to install instead of the PyPI release, for
+      example `.` to test this repository's own checkout. Overrides `version`.
+    required: false
+    default: ""
+  uv-version:
+    description: uv version installed by astral-sh/setup-uv.
+    required: false
+    default: "0.13.9" # keep in step with UV_VERSION in .github/workflows/ci.yml
+
+outputs:
+  exit-code:
+    description: "0 when nothing at or above fail-on was found, 1 when something was, 2 when the check could not run."
+    value: ${{ steps.check.outputs.exit-code }}
+  json-file:
+    description: Path of the JSON report (empty when the check could not run).
+    value: ${{ steps.check.outputs.json-file }}
+  markdown-file:
+    description: Path of the Markdown report, the text written to the job summary.
+    value: ${{ steps.check.outputs.markdown-file }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        version: ${{ inputs.uv-version }}
+        enable-cache: false # the tool is small; nothing is restored or saved
+    - name: Run pg-cdc-doctor
+      id: check
+      shell: bash
+      env:
+        # Inputs reach the script as environment variables, never spliced into its text.
+        INPUT_DSN: ${{ inputs.dsn }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+      run: |
+        set -o pipefail
+        die() { # a setup error: same exit code and outputs as a run that could not connect
+          echo "::error::$1"
+          { echo "exit-code=2"; echo "json-file="; echo "markdown-file="; } >> "${GITHUB_OUTPUT:-/dev/null}"
+          exit 2
+        }
+        case "$INPUT_FAIL_ON" in
+          fail|warn) ;;
+          *) die "fail-on must be 'fail' or 'warn', not '$INPUT_FAIL_ON'" ;;
+        esac
+        # Mask every DSN (the dsn input and any --*-dsn value in args) and its password on
+        # its own, so a password echoed alone in an error message is hidden too.
+        uv run --no-project python -c '
+        import re, shlex, sys
+        from urllib.parse import unquote, urlsplit
+        values = [sys.argv[1]] if sys.argv[1] else []
+        try:
+            words = shlex.split(sys.argv[2])
+        except ValueError:
+            words = []
+        for i, w in enumerate(words):
+            flag, eq, val = w.partition("=")
+            if flag.startswith("--") and flag.endswith("-dsn"):
+                values.append(val if eq else (words[i + 1] if i + 1 < len(words) else ""))
+        for v in filter(None, values):
+            print(f"::add-mask::{v}")
+            pw = None
+            if "://" in v:
+                try:
+                    pw = urlsplit(v).password
+                except ValueError:
+                    pw = None
+                pw = unquote(pw) if pw else pw
+            else:
+                # \x27 is a single quote: a literal one would end the shell string.
+                m = re.search(r"(?:^|\s)password\s*=\s*(\x27(?:[^\x27\\]|\\.)*\x27|\S+)", v)
+                if m:
+                    pw = m.group(1)
+                    if pw.startswith("\x27"):
+                        pw = re.sub(r"\\(.)", r"\1", pw[1:-1])
+            if pw:
+                print(f"::add-mask::{pw}")
+        ' "$INPUT_DSN" "$INPUT_ARGS" || die "cannot read the dsn or args input"
+
+        work="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pg-cdc-doctor"
+        mkdir -p "$work"
+        json="$work/report.json"
+        md="$work/report.md"
+        rm -f "$json" "$md"
+
+        if [ -n "$INPUT_PACKAGE" ]; then
+          tool=(uvx --from "$INPUT_PACKAGE" pg-cdc-doctor)
+        else
+          tool=(uvx "pg-cdc-doctor@${INPUT_VERSION:-latest}")
+        fi
+
+        # Split `args` like a shell, without running it: shlex only cuts the text into words.
+        extra=()
+        if [ -n "$INPUT_ARGS" ]; then
+          uv run --no-project python -c '
+        import shlex, sys
+        try:
+            words = shlex.split(sys.argv[1])
+        except ValueError as exc:
+            sys.exit(f"args input: {exc}")
+        sys.stdout.write("".join(w + "\0" for w in words))
+        ' "$INPUT_ARGS" > "$work/args" || die "cannot read the args input"
+          while IFS= read -r -d '' word; do extra+=("$word"); done < "$work/args"
+        fi
+        dsn=()
+        if [ -n "$INPUT_DSN" ]; then dsn=(--dsn "$INPUT_DSN"); fi
+
+        # One run: the Markdown report on stdout, the JSON report in a file.
+        code=0
+        "${tool[@]}" check ${dsn[@]+"${dsn[@]}"} --fail-on "$INPUT_FAIL_ON" \
+          --format markdown --json-out "$json" ${extra[@]+"${extra[@]}"} > "$md" || code=$?
+
+        if [ ! -s "$md" ]; then
+          echo "pg-cdc-doctor could not run (exit code $code). The step log has the error." > "$md"
+        fi
+        # The report quotes object names from the database; a line in it must never be read as
+        # a workflow command, so commands are off while it is printed.
+        stop="pgcdc-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+        echo "::stop-commands::$stop"
+        cat "$md"
+        echo "::$stop::"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat "$md" >> "$GITHUB_STEP_SUMMARY"; fi
+        {
+          echo "exit-code=$code"
+          if [ -f "$json" ]; then echo "json-file=$json"; else echo "json-file="; fi
+          echo "markdown-file=$md"
+        } >> "${GITHUB_OUTPUT:-/dev/null}"
+        exit "$code"

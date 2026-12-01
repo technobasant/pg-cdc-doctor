@@ -1,0 +1,19 @@
+{
+  "name": "app-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "db.internal.example",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "DBZ-SECRET-9f3a71",
+    "database.dbname": "sc_cdc066_lsn_flush_manual",
+    "topic.prefix": "app",
+    "slot.name": "dbz_slot",
+    "publication.name": "dbz_pub",
+    "publication.autocreate.mode": "disabled",
+    "table.include.list": "public\\.(customers|orders)",
+    "heartbeat.interval.ms": "10000",
+    "lsn.flush.mode": "manual"
+  }
+}

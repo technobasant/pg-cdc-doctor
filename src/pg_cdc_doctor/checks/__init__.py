@@ -7,9 +7,24 @@ from typing import TYPE_CHECKING, Any
 
 import psycopg
 
+from .. import profiles
 from ..connect import Db
 from ..model import Context, Finding, Options, PubInfo, TableInfo
-from . import debezium, failover, publication, role, server, slots, tables
+from . import (
+    consumer,
+    debezium,
+    failover,
+    inventory,
+    kconnect,
+    native,
+    publication,
+    role,
+    runtime,
+    server,
+    service,
+    slots,
+    tables,
+)
 
 if TYPE_CHECKING:
     from ..debezium import DebeziumConfig
@@ -164,12 +179,24 @@ def _apply_debezium_options(opts: Options, cfg: DebeziumConfig) -> Options:
     return replace(opts, publication=pub, slot=None)
 
 
+def _select_profile(opts: Options, cfg: DebeziumConfig | None) -> profiles.ConsumerProfile:
+    """--consumer decides; with --debezium and no --consumer, the debezium profile if it exists."""
+    name = opts.consumer
+    if cfg is not None and name == "generic" and "debezium" in profiles.PROFILES:
+        name = "debezium"
+    try:
+        return profiles.get(name)
+    except KeyError as exc:
+        raise UsageError(f"--consumer: {exc.args[0]}") from None
+
+
 def build_context(
     db: Db,
     opts: Options,
     standby: Db | None = None,
     debezium: DebeziumConfig | None = None,
     standby_target: str = "",
+    target: Db | None = None,
 ) -> Context:
     ver = db.one("SELECT current_setting('server_version_num')::int AS n, version() AS full")
     ver_str = db.one("SHOW server_version")["server_version"].split(" ")[0]
@@ -177,6 +204,9 @@ def build_context(
         opts = _apply_debezium_options(opts, debezium)
     ctx = Context(db=db, ver_num=ver["n"], ver_str=ver_str, opts=opts, settings={})
     ctx.debezium = debezium
+    ctx.profile = _select_profile(opts, debezium)
+    ctx.target = target
+    ctx.in_recovery = bool(db.one("SELECT pg_is_in_recovery() AS r")["r"])
     if ctx.ver_num < 130000:
         ctx.unsupported = True
         ctx.scope = {"mode": "none", "description": "not evaluated: unsupported server version"}
@@ -186,6 +216,10 @@ def build_context(
     ctx.settings = {
         r["name"]: r["setting"] for r in db.query("SELECT name, setting FROM pg_settings")
     }
+    ctx.service = service.detect(ctx)
+    if opts.service:  # --service wins over detection; "none" switches the service checks off
+        ctx.service = None if opts.service == "none" else opts.service
+        ctx.facts["service_forced"] = True
     ctx.all_tables = [_table(r) for r in db.query(_ALL_TABLES_SQL)]
     by_name = {t.qname: t for t in ctx.all_tables}
 
@@ -263,11 +297,30 @@ def build_context(
     return ctx
 
 
+# Area by area, in the order the text report prints them. The workstream modules sit where their
+# area is: service after server, runtime after slots, consumer after tables and inventory.
+RUN_ORDER = (
+    server,
+    service,
+    role,
+    slots,
+    runtime,
+    tables,
+    inventory,
+    consumer,
+    publication,
+    failover,
+    debezium,
+    kconnect,
+    native,
+)
+
+
 def run_checks(ctx: Context) -> list[Finding]:
     if ctx.unsupported:
         return server.version_findings(ctx)
     out: list[Finding] = []
-    for module in (server, role, slots, tables, publication, failover, debezium):
+    for module in RUN_ORDER:
         out.extend(module.run(ctx))
     return out
 
