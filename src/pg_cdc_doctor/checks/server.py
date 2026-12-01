@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..model import Context, Finding
 from ..profiles import Rule
 from ..util import format_age
+from . import service
 from ._base import finding
 
 AREA = "server"
@@ -12,53 +13,31 @@ AREA = "server"
 
 _EOL = {13: "November 2025", 14: "November 2026"}  # community end-of-life, major -> month
 
-MANAGED_PROBES = ("rds.extensions", "cloudsql.logical_decoding", "azure.extensions")
+_GENERIC_KNOBS = (
+    " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
+    "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
+    "none was detected here (--service names one by hand)."
+)
 
-
-def detect_managed(settings: dict[str, str], has_rds_superuser: bool) -> list[str]:
-    """Best-effort detection of managed PostgreSQL services from role and setting names."""
-    found = []
-    if has_rds_superuser or "rds.extensions" in settings:
-        found.append("rds")
-    if "cloudsql.logical_decoding" in settings:
-        found.append("cloudsql")
-    if "azure.extensions" in settings:
-        found.append("azure")
-    return found
-
-
-_MANAGED_FIX = {
-    "rds": "RDS/Aurora (detected): set rds.logical_replication = 1 in the DB parameter group "
-    "and reboot.",
-    "cloudsql": "Cloud SQL (detected): set the cloudsql.logical_decoding flag to on (restarts "
-    "the instance).",
-    "azure": "Azure Database for PostgreSQL Flexible Server (detected): set the wal_level server "
-    "parameter to LOGICAL and restart.",
-}
+WAL_LEVEL_FIX_SQL = ("ALTER SYSTEM SET wal_level = 'logical';",)
 
 
 def _managed_fix_suffix(ctx: Context) -> str:
-    """The managed-service part of the CDC001 fix: what was detected, or the list of knobs."""
-    db = ctx.db
-    has_rds = bool(db.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_superuser'"))
-    # current_setting(name, true) also sees settings pg_settings does not list.
-    probed = {
-        r["name"]: r["val"]
-        for r in db.query(
-            "SELECT n AS name, current_setting(n, true) AS val FROM unnest(%s::text[]) AS n",
-            (list(MANAGED_PROBES),),
-        )
-        if r["val"] is not None
-    }
-    managed = detect_managed({**ctx.settings, **probed}, has_rds)
-    hints = " ".join(_MANAGED_FIX[m] for m in managed)
-    if hints:
-        return " " + hints + " Managed-service detection is best-effort."
-    return (
-        " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
-        "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
-        "none was detected here."
+    """The managed-service part of the CDC001 fix, from checks/service.detect (or --service):
+    the knob of the service in use, then of any other service whose markers were seen."""
+    hits = ctx.facts.get("service_markers", {})
+    services = [ctx.service] if ctx.service else []
+    services += [s for s in service.PRIORITY if s in hits and s not in services]
+    if not services:
+        return _GENERIC_KNOBS
+    how = " ".join(
+        f"{service.LABELS.get(s, s)}: {service._instruction(s, 'wal_level', 'logical', False)}."
+        for s in services
     )
+    how = " " + how
+    if not ctx.facts.get("service_forced"):
+        how += " Managed-service detection is best-effort (CDC011)."
+    return how
 
 
 def _replica_on_19(ctx: Context) -> Finding:
@@ -101,6 +80,8 @@ def _replica_on_19(ctx: Context) -> Finding:
         "wal_level is replica: logical decoding runs only while a logical slot exists",
         detail,
         fix,
+        fix_sql=WAL_LEVEL_FIX_SQL,
+        fix_kind="restart",
     )
 
 
@@ -135,6 +116,8 @@ def wal_level_finding(ctx: Context) -> Finding:
         f"wal_level is '{wal_level}', not 'logical'",
         detail,
         fix,
+        fix_sql=WAL_LEVEL_FIX_SQL,
+        fix_kind="restart",
     )
 
 

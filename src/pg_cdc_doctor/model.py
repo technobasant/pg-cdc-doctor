@@ -91,6 +91,7 @@ class Options:
     sample_seconds: float = 0.0  # --sample: the only thing that waits; 0 = point in time
     connect_url: str | None = None  # --connect-url: Kafka Connect REST base URL
     connector: str | None = None  # --connector: connector name on that Connect cluster
+    service: str | None = None  # --service: a key of checks.service.LABELS, or "none"
 
 
 @dataclass(frozen=True)

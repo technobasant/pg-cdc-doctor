@@ -33,7 +33,15 @@ The tool does not check that a statement succeeds on your server: they are gener
 
 ## Service translations
 
-Some statements do not exist on a managed service: on RDS and Aurora, for example, `ALTER SYSTEM` is not how a server setting is changed, because the setting belongs to the parameter group. When the run detects a managed service (finding CDC011), every statement passes through a per-service translation before it is written, so the file does not offer SQL the service will reject. Which statements are rewritten, and to what, depends on the service; the finding for the service (CDC012) and `docs/checks.md` list the managed-service rules, each with the vendor page it comes from. On a plain PostgreSQL server nothing is translated.
+On a managed service `ALTER SYSTEM` is not how a server setting is changed: on RDS and Aurora the setting belongs to the parameter group, on Cloud SQL and AlloyDB it is a database flag, on Azure a server parameter. When the run detects a managed service (finding CDC011), or `--service NAME` names one, every `ALTER SYSTEM SET` or `RESET` in the script is written as a comment that says what to change on that service instead, and keeps the original statement for reference:
+
+```sql
+-- Amazon RDS for PostgreSQL: set rds.logical_replication = 1 in the custom DB parameter group (it turns on wal_level = logical), then reboot (instead of: ALTER SYSTEM SET wal_level = 'logical';)
+```
+
+Every other statement (`ALTER TABLE ... REPLICA IDENTITY`, `ALTER PUBLICATION`, `GRANT`, the commented-out drops) is written as it is, because it runs the same way on the service. When the documentation read for a service names no way to change a setting, the comment says so rather than guessing. On a plain PostgreSQL server nothing is translated.
+
+Detection reads names the vendors document (a role, a setting, a function, an extension) and has not been checked on live services. Crunchy Bridge, DigitalOcean and Timescale document no such name, so they are never detected: pass `--service crunchy`, `--service digitalocean` or `--service timescale`. `--service none` switches detection off.
 
 ## Reviewing the script
 

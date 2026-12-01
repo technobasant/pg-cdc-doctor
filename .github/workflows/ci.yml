@@ -35,6 +35,8 @@ jobs:
       - run: uv run ruff check .
       - name: docs/checks.md is generated from the check catalogue and must be current
         run: uv run python scripts/gen_checks_doc.py --check
+      - name: docs/profiles.md is generated from the consumer profiles and must be current
+        run: uv run python scripts/gen_profiles_doc.py --check
 
   # Unit tests only (no Docker, no server). Linux on every supported Python, macOS on one.
   test:

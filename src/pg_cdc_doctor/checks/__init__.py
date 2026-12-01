@@ -217,6 +217,9 @@ def build_context(
         r["name"]: r["setting"] for r in db.query("SELECT name, setting FROM pg_settings")
     }
     ctx.service = service.detect(ctx)
+    if opts.service:  # --service wins over detection; "none" switches the service checks off
+        ctx.service = None if opts.service == "none" else opts.service
+        ctx.facts["service_forced"] = True
     ctx.all_tables = [_table(r) for r in db.query(_ALL_TABLES_SQL)]
     by_name = {t.qname: t for t in ctx.all_tables}
 

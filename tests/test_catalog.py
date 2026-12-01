@@ -18,7 +18,6 @@ from pg_cdc_doctor.checks import (
     catalog_service,
 )
 from pg_cdc_doctor.checks.catalog import CHECKS, docs_url, render_checks_md
-from pg_cdc_doctor.checks.server import detect_managed
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = ("area", "severity", "name", "what", "why", "fix", "versions")
@@ -227,22 +226,3 @@ def test_version_notes_are_rendered():
     assert "## Version notes" in text
     for note in catalog.VERSION_NOTES:
         assert note in text
-
-
-@pytest.mark.parametrize(
-    ("settings", "rds", "expected"),
-    [
-        ({}, False, []),
-        ({}, True, ["rds"]),
-        ({"rds.extensions": "x"}, False, ["rds"]),
-        ({"cloudsql.logical_decoding": "off"}, False, ["cloudsql"]),
-        ({"azure.extensions": ""}, False, ["azure"]),
-        (
-            {"azure.extensions": "", "cloudsql.logical_decoding": "on"},
-            True,
-            ["rds", "cloudsql", "azure"],
-        ),
-    ],
-)
-def test_detect_managed(settings, rds, expected):
-    assert detect_managed(settings, rds) == expected

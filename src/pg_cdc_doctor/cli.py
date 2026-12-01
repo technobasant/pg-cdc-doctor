@@ -11,7 +11,7 @@ import psycopg
 
 from . import debezium, fixsql, profiles
 from ._version import __version__
-from .checks import UsageError, build_context, run_checks
+from .checks import UsageError, build_context, run_checks, service
 from .checks.catalog import CHECKS, docs_url
 from .connect import (
     DEFAULT_STATEMENT_TIMEOUT_MS,
@@ -141,6 +141,15 @@ def build_parser() -> argparse.ArgumentParser:
         + " (default: generic)",
     )
     c.add_argument(
+        "--service",
+        metavar="NAME",
+        choices=[*sorted(service.LABELS), "none"],
+        help="the managed service the server runs on, when detection misses it or is wrong: "
+        + ", ".join(sorted(service.LABELS))
+        + ", or none (detection is best-effort; Crunchy Bridge, DigitalOcean and Timescale "
+        "cannot be detected)",
+    )
+    c.add_argument(
         "--connect-url",
         metavar="URL",
         help="Kafka Connect REST base URL: adds the connector checks CDC080-CDC083.",
@@ -252,6 +261,7 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
         sample_seconds=args.sample,
         connect_url=args.connect_url,
         connector=args.connector,
+        service=args.service,
     )
     cfg = debezium.load(args.debezium) if args.debezium else None  # fail before connecting
     db = connect(args.dsn, args.statement_timeout)

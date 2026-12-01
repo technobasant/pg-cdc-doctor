@@ -14,7 +14,8 @@
   DSN host or port that looks like a connection pooler.
 
 Crunchy Bridge, DigitalOcean and Timescale have no documented SQL marker, so they cannot be
-detected from inside the database.
+detected from inside the database; --service NAME names them (or any other service) by hand, and
+build_context then sets ctx.service and ctx.facts["service_forced"] = True.
 """
 
 from __future__ import annotations
@@ -49,6 +50,9 @@ NEON_CONCEPTS = "https://neon.com/docs/guides/logical-replication-concepts"
 AIVEN_HOWTO = "https://aiven.io/docs/products/postgresql/howto/setup-logical-replication"
 AIVEN_FAILOVER = "https://aiven.io/docs/products/postgresql/concepts/upgrade-failover"
 PGBOUNCER_CONFIG = "https://www.pgbouncer.org/config.html"
+CRUNCHY_LOGICAL = "https://docs.crunchybridge.com/how-to/logical-replication"
+DO_CONFIG = "https://docs.digitalocean.com/reference/api/reference/databases/"
+TIMESCALE_DEBEZIUM = "https://www.tigerdata.com/docs/integrate/data-engineering-etl/debezium"
 
 LABELS = {
     "aurora": "Amazon Aurora PostgreSQL",
@@ -62,6 +66,13 @@ LABELS = {
 }
 # When several services match, the first of these wins (Aurora also carries every RDS marker).
 PRIORITY = tuple(LABELS)
+# No SQL marker is documented for these: only --service names them.
+MANUAL_LABELS = {
+    "crunchy": "Crunchy Bridge",
+    "digitalocean": "DigitalOcean Managed PostgreSQL",
+    "timescale": "Timescale (Tiger) Cloud",
+}
+LABELS.update(MANUAL_LABELS)
 
 
 @dataclass(frozen=True)
@@ -179,6 +190,19 @@ def _instruction(service: str, name: str, value: str | None, reset: bool) -> str
                 "computes and cannot be undone)"
             )
         return f"the Neon documentation names no way to change {name}"
+    if service == "crunchy" and name == "wal_level":
+        return (
+            "the Crunchy Bridge documentation gives wal_level = logical as the default and names "
+            "no other knob; ask Crunchy support if it reads otherwise"
+        )
+    if service == "digitalocean" and name in (
+        "max_replication_slots",
+        "max_slot_wal_keep_size",
+        "max_wal_senders",
+        "max_logical_replication_workers",
+    ):
+        extra = " (it cannot be lowered again once increased)" if name == "max_wal_senders" else ""
+        return f"{verb} {name}{to} in the cluster's advanced configuration (API or console){extra}"
     label = LABELS.get(service, service)
     return f"the {label} documentation read for this check names no setting for {name}"
 
@@ -209,10 +233,15 @@ def _cdc011(ctx: Context) -> Finding:
     markers: list[Marker] = hits.get(service, [])
     seen = ", ".join(f"{m.kind} {m.name}" for m in markers) or "no marker recorded"
     others = [LABELS[s] for s in PRIORITY if s in hits and s != service]
-    detail = (
-        f"Matched: {seen}. The names come from the vendor's public documentation and have not "
-        f"been checked on a live {label} service, so a wrong match or a miss is possible."
-    )
+    if ctx.facts.get("service_forced"):
+        detail = f"Set with --service {service}, not detected from the database."
+        if markers:
+            detail += f" Markers seen: {seen}."
+    else:
+        detail = (
+            f"Matched: {seen}. The names come from the vendor's public documentation and have "
+            f"not been checked on a live {label} service, so a wrong match or a miss is possible."
+        )
     if others:
         detail += f" Markers of {', '.join(others)} were found too; {label} was picked first."
     f = finding(
@@ -385,6 +414,18 @@ RISKS: tuple[Risk, ...] = (
         "and are not recovered after major version upgrades.",
         "After a major upgrade or a power cycle, create the slot again and take a new snapshot.",
         AIVEN_FAILOVER,
+    ),
+    Risk(
+        "failover_slots",
+        "crunchy",
+        lambda c: c.major <= 16,
+        "Crunchy Bridge: logical replication does not survive a failover before PostgreSQL 17",
+        "The Crunchy Bridge documentation supports logical replication failover only when the "
+        "publisher is a primary cluster on PostgreSQL 17 or later, with subscriptions created or "
+        "altered with failover = true; this server is older.",
+        "Plan to re-create the slot and take a new snapshot after a failover, or move to "
+        "PostgreSQL 17 or later and use failover = true.",
+        CRUNCHY_LOGICAL,
     ),
 )
 

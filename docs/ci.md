@@ -32,7 +32,7 @@ Pin the action to a full commit SHA, as for any third-party action, and pin `ver
 
 | Input | Default | Meaning |
 |---|---|---|
-| `dsn` | empty | Connection string. Pass it from a secret. Without it the job's libpq `PG*` environment variables are used. The password is never printed. |
+| `dsn` | empty | Connection string. Pass it from a secret. Without it the job's libpq `PG*` environment variables are used. The action masks the whole string and its password on its own in the log, and does the same for a `--target-dsn` or `--standby-dsn` in `args`. |
 | `args` | empty | Extra arguments for `check`, split like a shell would (quotes work, nothing is executed). Do not pass `--dsn`, `--format`, `--json-out` or `--fail-on`. |
 | `version` | `latest` | pg-cdc-doctor version from PyPI. |
 | `fail-on` | `fail` | `fail` fails the step on a fail finding; `warn` also fails it on a warn finding. |

@@ -79,7 +79,39 @@ runs:
           fail|warn) ;;
           *) die "fail-on must be 'fail' or 'warn', not '$INPUT_FAIL_ON'" ;;
         esac
-        if [ -n "$INPUT_DSN" ]; then echo "::add-mask::$INPUT_DSN"; fi
+        # Mask every DSN (the dsn input and any --*-dsn value in args) and its password on
+        # its own, so a password echoed alone in an error message is hidden too.
+        uv run --no-project python -c '
+        import re, shlex, sys
+        from urllib.parse import unquote, urlsplit
+        values = [sys.argv[1]] if sys.argv[1] else []
+        try:
+            words = shlex.split(sys.argv[2])
+        except ValueError:
+            words = []
+        for i, w in enumerate(words):
+            flag, eq, val = w.partition("=")
+            if flag.startswith("--") and flag.endswith("-dsn"):
+                values.append(val if eq else (words[i + 1] if i + 1 < len(words) else ""))
+        for v in filter(None, values):
+            print(f"::add-mask::{v}")
+            pw = None
+            if "://" in v:
+                try:
+                    pw = urlsplit(v).password
+                except ValueError:
+                    pw = None
+                pw = unquote(pw) if pw else pw
+            else:
+                # \x27 is a single quote: a literal one would end the shell string.
+                m = re.search(r"(?:^|\s)password\s*=\s*(\x27(?:[^\x27\\]|\\.)*\x27|\S+)", v)
+                if m:
+                    pw = m.group(1)
+                    if pw.startswith("\x27"):
+                        pw = re.sub(r"\\(.)", r"\1", pw[1:-1])
+            if pw:
+                print(f"::add-mask::{pw}")
+        ' "$INPUT_DSN" "$INPUT_ARGS" || die "cannot read the dsn or args input"
 
         work="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pg-cdc-doctor"
         mkdir -p "$work"

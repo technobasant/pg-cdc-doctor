@@ -1,0 +1,15 @@
+{
+  "description": "--service none on a server with a simulated RDS marker (the role rds_superuser): detection is overridden, so no service finding and no service risk.",
+  "args": [
+    "--service",
+    "none"
+  ],
+  "roles": [
+    "rds_superuser"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC011",
+    "CDC012"
+  ]
+}
