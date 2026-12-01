@@ -1,0 +1,26 @@
+{
+  "description": "REPLICA IDENTITY FULL without a primary key: info, and UPDATE works.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE full_t SET v = 'z'",
+      "ok": true
+    }
+  ],
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC032:public.full_t"
+  ],
+  "must_not": [
+    "CDC030",
+    "CDC031",
+    "CDC033"
+  ],
+  "severity": {
+    "CDC032:public.full_t": "info"
+  }
+}

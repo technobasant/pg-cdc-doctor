@@ -1,0 +1,14 @@
+{
+  "description": "--publication names a publication that does not exist.",
+  "args": [
+    "--publication",
+    "nope"
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC040:nope"
+  ],
+  "severity": {
+    "CDC040:nope": "fail"
+  }
+}

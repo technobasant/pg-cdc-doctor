@@ -1,0 +1,14 @@
+{
+  "description": "Tool runs as a role with the REPLICATION attribute.",
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [],
+  "must_not": [
+    "CDC006",
+    "CDC007"
+  ],
+  "roles": [
+    "cdc006_repl"
+  ],
+  "run_as": "cdc006_repl"
+}

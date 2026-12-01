@@ -1,0 +1,15 @@
+{
+  "description": "TOAST-able columns under the default identity are flagged; FULL and all-fixed-width tables are not.",
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC033:public.docs"
+  ],
+  "must_not": [
+    "CDC033:public.ints_only",
+    "CDC033:public.full_docs"
+  ],
+  "severity": {
+    "CDC033:public.docs": "info"
+  }
+}

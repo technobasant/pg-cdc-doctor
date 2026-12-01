@@ -1,0 +1,16 @@
+{
+  "description": "wal_level = replica, no managed service detected.",
+  "exit_code": 1,
+  "fix_contains": {
+    "CDC001": "none was detected"
+  },
+  "must": [
+    "CDC001:wal_level"
+  ],
+  "server_args": [
+    "wal_level=replica"
+  ],
+  "severity": {
+    "CDC001:wal_level": "fail"
+  }
+}

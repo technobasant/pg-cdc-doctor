@@ -1,0 +1,1 @@
+CREATE TABLE ok_t (id int PRIMARY KEY);

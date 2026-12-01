@@ -1,0 +1,19 @@
+{
+  "description": "No flags: the single publication is picked up, a partitioned table published via the root raises nothing.",
+  "args": [
+    "--fail-on",
+    "warn"
+  ],
+  "exit_code": 0,
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC010"
+  ],
+  "must_not": [
+    "CDC035",
+    "CDC030",
+    "CDC031",
+    "CDC034"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "wal_sender_timeout = 0.",
+  "must": [
+    "CDC005:wal_sender_timeout"
+  ],
+  "must_not": [
+    "CDC004"
+  ],
+  "server_args": [
+    "wal_sender_timeout=0"
+  ],
+  "severity": {
+    "CDC005:wal_sender_timeout": "warn"
+  }
+}

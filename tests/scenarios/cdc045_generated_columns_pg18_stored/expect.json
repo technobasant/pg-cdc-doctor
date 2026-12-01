@@ -1,0 +1,14 @@
+{
+  "description": "PostgreSQL 18: the finding names publish_generated_columns = stored.",
+  "min_version": 18,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "detail_contains": {
+    "CDC045": "publish_generated_columns = stored"
+  },
+  "must": [
+    "CDC045:public.g"
+  ]
+}

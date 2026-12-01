@@ -1,0 +1,15 @@
+{
+  "description": "--slot names a slot that does not exist yet.",
+  "args": [
+    "--slot",
+    "not_yet"
+  ],
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC023:not_yet"
+  ],
+  "severity": {
+    "CDC023:not_yet": "info"
+  }
+}

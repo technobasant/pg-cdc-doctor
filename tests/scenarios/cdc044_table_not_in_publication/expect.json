@@ -1,0 +1,19 @@
+{
+  "description": "--tables lists a table the publication does not publish.",
+  "args": [
+    "--publication",
+    "p",
+    "--tables",
+    "public.in_pub,public.not_in_pub"
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC044:public.not_in_pub"
+  ],
+  "must_not": [
+    "CDC044:public.in_pub"
+  ],
+  "severity": {
+    "CDC044:public.not_in_pub": "fail"
+  }
+}

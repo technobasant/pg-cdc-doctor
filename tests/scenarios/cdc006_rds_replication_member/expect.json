@@ -1,0 +1,13 @@
+{
+  "description": "Tool runs as a member of rds_replication (RDS/Aurora style).",
+  "max_fail": 0,
+  "must": [],
+  "must_not": [
+    "CDC006"
+  ],
+  "roles": [
+    "cdc006_rds",
+    "rds_replication"
+  ],
+  "run_as": "cdc006_rds"
+}

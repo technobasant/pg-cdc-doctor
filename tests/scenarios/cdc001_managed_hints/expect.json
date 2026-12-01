@@ -1,0 +1,22 @@
+{
+  "description": "wal_level = replica on a server that looks like RDS, Cloud SQL and Azure (simulated with the role rds_superuser and placeholder settings); the fix names each knob.",
+  "fix_contains": {
+    "CDC001": [
+      "rds.logical_replication",
+      "cloudsql.logical_decoding",
+      "Azure",
+      "best-effort"
+    ]
+  },
+  "must": [
+    "CDC001:wal_level"
+  ],
+  "roles": [
+    "rds_superuser"
+  ],
+  "server_args": [
+    "wal_level=replica",
+    "cloudsql.logical_decoding=off",
+    "azure.extensions="
+  ]
+}

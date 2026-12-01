@@ -1,0 +1,19 @@
+{
+  "description": "Column list includes the primary key.",
+  "min_version": 15,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE t SET a = 'x'",
+      "ok": true
+    }
+  ],
+  "max_fail": 0,
+  "must": [],
+  "must_not": [
+    "CDC042"
+  ]
+}

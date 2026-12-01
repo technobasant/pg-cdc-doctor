@@ -1,0 +1,28 @@
+{
+  "description": "Correctly configured database with a streaming consumer on an active slot: no fail, no warn.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot",
+    "--fail-on",
+    "warn"
+  ],
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "cdc_slot",
+      "publication": "cdc_pub"
+    }
+  ],
+  "exit_code": 0,
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC010",
+    "CDC033:public.customers"
+  ],
+  "must_not": [
+    "CDC023"
+  ]
+}

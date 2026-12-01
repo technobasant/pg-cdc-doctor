@@ -1,0 +1,19 @@
+{
+  "description": "No primary key but REPLICA IDENTITY USING INDEX: nothing to flag.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE ix SET v = 1",
+      "ok": true
+    }
+  ],
+  "max_fail": 0,
+  "must": [],
+  "must_not": [
+    "CDC030",
+    "CDC031"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "description": "A prepared transaction exists (max_prepared_transactions = 5).",
+  "must": [
+    "CDC008:pg_prepared_xacts"
+  ],
+  "severity": {
+    "CDC008:pg_prepared_xacts": "warn"
+  }
+}

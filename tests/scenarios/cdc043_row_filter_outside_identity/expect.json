@@ -1,0 +1,21 @@
+{
+  "description": "Row filter on a non-identity column; UPDATE really fails.",
+  "min_version": 15,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE t SET a = 2",
+      "error_contains": "not part of the replica identity"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC043:public.t"
+  ],
+  "severity": {
+    "CDC043:public.t": "fail"
+  }
+}

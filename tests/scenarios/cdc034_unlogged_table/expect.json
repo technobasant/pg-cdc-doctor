@@ -1,0 +1,13 @@
+{
+  "description": "An unlogged table in scope.",
+  "exit_code": 1,
+  "must": [
+    "CDC034:public.scratch"
+  ],
+  "must_not": [
+    "CDC034:public.normal_t"
+  ],
+  "severity": {
+    "CDC034:public.scratch": "fail"
+  }
+}

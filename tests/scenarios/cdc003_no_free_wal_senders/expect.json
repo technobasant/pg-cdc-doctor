@@ -1,0 +1,18 @@
+{
+  "description": "max_wal_senders = 1 and a pg_receivewal connection holds it.",
+  "background": [
+    {
+      "type": "receivewal"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC003:max_wal_senders"
+  ],
+  "server_args": [
+    "max_wal_senders=1"
+  ],
+  "severity": {
+    "CDC003:max_wal_senders": "fail"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Slot holds more WAL than max_wal_size but less than max_slot_wal_keep_size.",
+  "must": [
+    "CDC020:cdc_extended"
+  ],
+  "server_args": [
+    "max_wal_size=32MB",
+    "max_slot_wal_keep_size=2GB"
+  ],
+  "severity": {
+    "CDC020:cdc_extended": "warn"
+  }
+}

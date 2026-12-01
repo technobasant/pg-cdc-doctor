@@ -1,0 +1,18 @@
+{
+  "description": "Role can read one captured table and not the other.",
+  "exit_code": 1,
+  "must": [
+    "CDC007:public.t_denied"
+  ],
+  "must_not": [
+    "CDC007:public.t_ok",
+    "CDC006"
+  ],
+  "roles": [
+    "cdc007_user"
+  ],
+  "run_as": "cdc007_user",
+  "severity": {
+    "CDC007:public.t_denied": "fail"
+  }
+}

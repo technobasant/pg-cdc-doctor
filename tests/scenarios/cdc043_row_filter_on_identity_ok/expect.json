@@ -1,0 +1,19 @@
+{
+  "description": "Row filter only on the primary key.",
+  "min_version": 15,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE t SET a = 2",
+      "ok": true
+    }
+  ],
+  "max_fail": 0,
+  "must": [],
+  "must_not": [
+    "CDC043"
+  ]
+}

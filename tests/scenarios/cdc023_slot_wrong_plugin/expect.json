@@ -1,0 +1,13 @@
+{
+  "description": "--slot names a slot created with test_decoding.",
+  "args": [
+    "--slot",
+    "cdc_tdec"
+  ],
+  "must": [
+    "CDC023:cdc_tdec"
+  ],
+  "severity": {
+    "CDC023:cdc_tdec": "warn"
+  }
+}

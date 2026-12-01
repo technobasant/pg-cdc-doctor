@@ -1,0 +1,13 @@
+{
+  "description": "Same table, published via the root: nothing to flag.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [],
+  "must_not": [
+    "CDC035"
+  ]
+}

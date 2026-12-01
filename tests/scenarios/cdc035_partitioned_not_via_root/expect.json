@@ -1,0 +1,14 @@
+{
+  "description": "Partitioned table published without publish_via_partition_root.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "max_fail": 0,
+  "must": [
+    "CDC035:public.events"
+  ],
+  "severity": {
+    "CDC035:public.events": "warn"
+  }
+}

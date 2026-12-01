@@ -1,0 +1,17 @@
+{
+  "description": "Tool runs as a role without REPLICATION.",
+  "exit_code": 1,
+  "must": [
+    "CDC006:cdc006_user"
+  ],
+  "must_not": [
+    "CDC007"
+  ],
+  "roles": [
+    "cdc006_user"
+  ],
+  "run_as": "cdc006_user",
+  "severity": {
+    "CDC006:cdc006_user": "fail"
+  }
+}

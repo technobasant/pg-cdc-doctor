@@ -1,0 +1,15 @@
+{
+  "description": "Keep limit lowered (ALTER SYSTEM + reload, so it cannot be a command-line setting) below the slot's lag with no checkpoint since: wal_status = unreserved.",
+  "exit_code": 1,
+  "must": [
+    "CDC020:cdc_unreserved"
+  ],
+  "server_args": [
+    "-max_slot_wal_keep_size",
+    "max_wal_size=32MB",
+    "checkpoint_timeout=1h"
+  ],
+  "severity": {
+    "CDC020:cdc_unreserved": "fail"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "max_replication_slots = 2, one in use.",
+  "must": [
+    "CDC002:max_replication_slots"
+  ],
+  "server_args": [
+    "max_replication_slots=2"
+  ],
+  "severity": {
+    "CDC002:max_replication_slots": "warn"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "description": "REPLICA IDENTITY NOTHING; UPDATE really fails.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE nothing_t SET v = 'x'",
+      "error_contains": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC031:public.nothing_t"
+  ],
+  "severity": {
+    "CDC031:public.nothing_t": "fail"
+  }
+}

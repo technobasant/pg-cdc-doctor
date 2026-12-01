@@ -1,0 +1,23 @@
+{
+  "description": "A background connection holds a transaction open past the 0.02 minute threshold.",
+  "args": [
+    "--long-xact-minutes",
+    "0.02"
+  ],
+  "background": [
+    {
+      "type": "session",
+      "open_xact": true,
+      "hold_seconds": 3
+    }
+  ],
+  "must": [
+    "CDC009:pg_stat_activity"
+  ],
+  "must_not": [
+    "CDC009:visibility"
+  ],
+  "severity": {
+    "CDC009:pg_stat_activity": "warn"
+  }
+}

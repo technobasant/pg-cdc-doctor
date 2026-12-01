@@ -1,0 +1,16 @@
+{
+  "description": "Inactive slot with tens of MB retained.",
+  "must": [
+    "CDC021:cdc_idle"
+  ],
+  "must_not": [
+    "CDC022",
+    "CDC020"
+  ],
+  "severity": {
+    "CDC021:cdc_idle": "warn"
+  },
+  "title_contains": {
+    "CDC021": "MB"
+  }
+}

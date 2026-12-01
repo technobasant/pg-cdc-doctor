@@ -1,0 +1,13 @@
+{
+  "description": "max_replication_slots = 2, both in use.",
+  "exit_code": 1,
+  "must": [
+    "CDC002:max_replication_slots"
+  ],
+  "server_args": [
+    "max_replication_slots=2"
+  ],
+  "severity": {
+    "CDC002:max_replication_slots": "fail"
+  }
+}

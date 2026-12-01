@@ -1,0 +1,3 @@
+CREATE TABLE full_t (id int, v text);
+ALTER TABLE full_t REPLICA IDENTITY FULL;
+CREATE PUBLICATION p FOR TABLE full_t;

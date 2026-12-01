@@ -1,0 +1,15 @@
+{
+  "description": "WAL past max_slot_wal_keep_size was removed by a checkpoint: wal_status = lost.",
+  "exit_code": 1,
+  "must": [
+    "CDC020:cdc_lost",
+    "CDC021:cdc_lost"
+  ],
+  "server_args": [
+    "max_wal_size=32MB",
+    "max_slot_wal_keep_size=32MB"
+  ],
+  "severity": {
+    "CDC020:cdc_lost": "fail"
+  }
+}

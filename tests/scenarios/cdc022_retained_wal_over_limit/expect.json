@@ -1,0 +1,14 @@
+{
+  "description": "Retained WAL above --max-retained-wal 1MB.",
+  "args": [
+    "--max-retained-wal",
+    "1MB"
+  ],
+  "must": [
+    "CDC022:cdc_big",
+    "CDC021:cdc_big"
+  ],
+  "severity": {
+    "CDC022:cdc_big": "warn"
+  }
+}

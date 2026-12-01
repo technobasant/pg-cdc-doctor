@@ -1,0 +1,14 @@
+{
+  "description": "A young open transaction does not trip the default 15 minute threshold.",
+  "background": [
+    {
+      "type": "session",
+      "open_xact": true,
+      "hold_seconds": 1
+    }
+  ],
+  "must": [],
+  "must_not": [
+    "CDC009"
+  ]
+}

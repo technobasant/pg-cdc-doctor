@@ -1,0 +1,21 @@
+{
+  "description": "Column list leaves out the primary key; UPDATE really fails.",
+  "min_version": 15,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE t SET a = 'x'",
+      "error_contains": "does not cover the replica identity"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC042:public.t"
+  ],
+  "severity": {
+    "CDC042:public.t": "fail"
+  }
+}

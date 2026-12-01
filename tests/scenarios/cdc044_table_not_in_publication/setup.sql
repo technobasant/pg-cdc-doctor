@@ -1,0 +1,3 @@
+CREATE TABLE in_pub (id int PRIMARY KEY);
+CREATE TABLE not_in_pub (id int PRIMARY KEY);
+CREATE PUBLICATION p FOR TABLE in_pub;

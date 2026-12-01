@@ -1,0 +1,17 @@
+{
+  "description": "Publication publishes inserts only.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC041:p:update",
+    "CDC041:p:delete"
+  ],
+  "must_not": [
+    "CDC041:p:insert"
+  ],
+  "severity": {
+    "CDC041:p:update": "warn"
+  }
+}

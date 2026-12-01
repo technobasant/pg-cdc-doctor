@@ -1,0 +1,11 @@
+{
+  "description": "--slot names an existing pgoutput slot.",
+  "args": [
+    "--slot",
+    "cdc_ok"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC023"
+  ]
+}

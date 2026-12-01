@@ -1,0 +1,16 @@
+{
+  "description": "A live temporary table without a primary key is not in scope.",
+  "background": [
+    {
+      "type": "session",
+      "sql": "CREATE TEMP TABLE tmp_no_pk (a int)"
+    }
+  ],
+  "max_fail": 0,
+  "must": [],
+  "must_not": [
+    "CDC030",
+    "CDC031",
+    "CDC034"
+  ]
+}
