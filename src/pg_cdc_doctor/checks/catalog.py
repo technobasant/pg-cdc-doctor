@@ -44,8 +44,10 @@ CHECKS: dict[str, dict[str, str]] = {
         "what": "max_wal_senders minus the rows in pg_stat_replication is 0.",
         "why": "Every streaming consumer, logical or physical, holds one WAL sender. With none "
         "free the connector's replication connection is refused.",
-        "fix": "Raise max_wal_senders (restart required). Keep it at least as large as "
-        "max_replication_slots plus the number of physical standbys and base-backup clients.",
+        "fix": "Raise max_wal_senders (restart required). It has to cover every walsender "
+        "connection that can be open at the same time: the CDC consumers, the physical standbys "
+        "and every pg_basebackup run. It is not derived from max_replication_slots, because a "
+        "slot can exist without a connection.",
         "versions": "13-18",
         "page": "runtime-config-replication.html#GUC-MAX-WAL-SENDERS",
     },
@@ -145,7 +147,9 @@ CHECKS: dict[str, dict[str, str]] = {
         "what": "Reports the server version. Below 13 the tool refuses to continue.",
         "why": "The checks rely on catalog columns that exist from 13 on (for example "
         "pg_replication_slots.wal_status and max_slot_wal_keep_size), and 12 and older are out "
-        "of community support.",
+        "of community support. PostgreSQL 13 (end of life November 2025) and 14 (end of life "
+        "November 2026) are out of community support too, but the tool still checks them; the "
+        "finding stays info and says so.",
         "fix": "Upgrade to a supported major version.",
         "versions": "13-18",
         "page": "release.html",
@@ -171,7 +175,9 @@ CHECKS: dict[str, dict[str, str]] = {
         "severity": "warn",
         "name": "inactive logical slot",
         "what": "A logical slot has active = false. The finding states how much WAL it retains "
-        "(pg_wal_lsn_diff(current LSN, restart_lsn)).",
+        "(pg_wal_lsn_diff(current LSN, restart_lsn)). A slot synchronized to a standby "
+        "(synced = true, PostgreSQL 17 and later) is never read there by design and is not "
+        "flagged.",
         "why": "Nothing is consuming the slot, so the primary keeps WAL for it and the retained "
         "amount only grows.",
         "fix": "Restart the consumer, or drop the slot if the consumer is gone: "
@@ -220,10 +226,14 @@ CHECKS: dict[str, dict[str, str]] = {
     "CDC031": {
         "area": "tables",
         "severity": "fail (per table)",
-        "name": "replica identity NOTHING",
-        "what": "A captured table has relreplident = 'n'.",
+        "name": "replica identity NOTHING, or USING INDEX with the index gone",
+        "what": "A captured table has relreplident = 'n', or relreplident = 'i' while no index "
+        "of the table is marked indisreplident (REPLICA IDENTITY USING INDEX, then the index was "
+        "dropped).",
         "why": "Same consequence as CDC030: UPDATE and DELETE on a table in a publication that "
-        "publishes them fail in the application.",
+        "publishes them fail in the application. The dropped-index case keeps relreplident = 'i' "
+        "and behaves exactly like NOTHING (measured on PostgreSQL 13 to 18, scenario "
+        "cdc031_replica_identity_index_dropped).",
         "fix": "ALTER TABLE <t> REPLICA IDENTITY DEFAULT (needs a primary key), USING INDEX, or "
         "FULL.",
         "versions": "13-18",
@@ -309,12 +319,19 @@ CHECKS: dict[str, dict[str, str]] = {
     "CDC042": {
         "area": "publication",
         "severity": "fail (per table)",
-        "name": "column list omits a replica identity column",
+        "name": "column list does not cover the replica identity",
         "what": "A published table's column list leaves out a column of its replica identity "
-        "while the publication publishes updates or deletes.",
+        "while the publication publishes updates or deletes. Also any column list on a table "
+        "with REPLICA IDENTITY FULL, even one that names every column.",
         "why": "PostgreSQL rejects UPDATE and DELETE on that table in the application ('cannot "
-        "update table ... because ... column list ... does not cover the replica identity').",
-        "fix": "Add the identity columns to the column list, or change the replica identity.",
+        "update table ... Column list used by the publication does not cover the replica "
+        "identity'). With REPLICA IDENTITY FULL this happens with any column list, also one "
+        "naming every column and also on a table with a primary key (measured on PostgreSQL 15, "
+        "16, 17 and 18).",
+        "fix": "Add the identity columns to the column list, or change the replica identity. "
+        "For a FULL table, publish it without a column list or give it a primary key or unique "
+        "not-null index as its replica identity; FULL does not help, it fails with any column "
+        "list.",
         "versions": "15-18",
         "page": "logical-replication-col-lists.html",
     },
@@ -347,7 +364,9 @@ CHECKS: dict[str, dict[str, str]] = {
         "name": "generated columns",
         "what": "A captured table has generated columns. Before PostgreSQL 18 they are never "
         "published. On 18 the publication's publish_generated_columns setting decides (the "
-        "check reads pg_publication.pubgencols when that column exists).",
+        "check reads pg_publication.pubgencols when that column exists), unless the table has a "
+        "column list: then the list decides, and a stored generated column it names is published "
+        "whatever the setting says.",
         "why": "Consumers do not see unpublished generated columns in change events.",
         "fix": "Compute the value downstream, or on PostgreSQL 18 set publish_generated_columns "
         "= stored on the publication.",
@@ -384,9 +403,14 @@ CHECKS: dict[str, dict[str, str]] = {
         "physical standby.",
         "why": "Only failover = true slots are synchronized to standbys. After a promotion this "
         "slot does not exist on the new primary.",
-        "fix": "Recreate the slot with failover = true "
+        "fix": "Enable failover on the existing slot, which keeps its position: on PostgreSQL "
+        "17 and later, over a replication connection and while no consumer holds the slot, psql "
+        '"dbname=<db> replication=database" -c \'ALTER_REPLICATION_SLOT <slot> ( FAILOVER '
+        "true )' (measured on 17 and 18: failover becomes true, restart_lsn and "
+        "confirmed_flush_lsn do not change). For a subscription, disable it and run ALTER "
+        "SUBSCRIPTION ... SET (failover = true). Recreating the slot with failover = true "
         "(pg_create_logical_replication_slot(..., failover => true), slot.failover = true in "
-        "Debezium, failover = true on a subscription).",
+        "Debezium) is the last resort: the new slot has no position.",
         "versions": "17-18",
         "page": "logical-replication-failover.html",
         "links": "[pg_replication_slots]"
@@ -563,15 +587,17 @@ CHECKS: dict[str, dict[str, str]] = {
     },
     "CDC064": {
         "area": "debezium",
-        "severity": "fail",
+        "severity": "fail (warn when the slot is only active)",
         "name": "the connector's slot exists with another plugin, or is in use",
         "what": "With --debezium: slot.name (default debezium) exists as a physical slot, with a "
         "plugin other than plugin.name, in another database, or is active.",
         "why": "A slot keeps the plugin it was created with and belongs to one database, and "
         "only one consumer can stream from it. The connector cannot start in any of these "
-        "cases. An active slot is expected when the connector in this very file is running.",
+        "cases. An active slot is only a warning, because it is expected when the connector in "
+        "this very file is the one running.",
         "fix": "Choose another slot.name, or drop the slot and let the connector create it "
-        "(that means a new snapshot or a gap).",
+        "(that means a new snapshot or a gap). For an active slot: nothing to do if the "
+        "connector in the file is the one running, otherwise stop the other consumer.",
         "versions": "Debezium 3.7; PostgreSQL 13-18",
         "debezium": "postgresql-property-slot-name",
         "page": "logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS",
@@ -588,7 +614,9 @@ CHECKS: dict[str, dict[str, str]] = {
         "whether it creates one (it does not alter an existing slot). Without a failover slot "
         "the connector has no slot on the new primary after a failover.",
         "fix": "Upgrade the server for slot.failover; set slot.failover = true and "
-        "synchronized_standby_slots; recreate an existing slot.",
+        "synchronized_standby_slots; for an existing slot, enable failover in place with "
+        "ALTER_REPLICATION_SLOT <slot> ( FAILOVER true ) on PostgreSQL 17 and later, and "
+        "recreate the slot only as a last resort.",
         "versions": "Debezium 3.7; PostgreSQL 13-18 (failover slots: 17)",
         "debezium": "postgresql-property-slot-failover",
         "page": "logical-replication-failover.html",
@@ -650,8 +678,10 @@ VERSION_NOTES: list[str] = [
     "A read-only session (`default_transaction_read_only = on`) makes the server refuse data and "
     "schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT "
     "pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard "
-    "refuses state-changing functions for that reason. Both behaviours are tests in "
-    "`tests/test_pg.py`.",
+    "therefore accepts a statement only if every function it calls is on an allowlist and none "
+    "is on a deny-list of state-changing functions, and it refuses constructs that could hide a "
+    "call (comments, quoted function names, dollar quoting, `U&` and `E''` strings). Both "
+    "behaviours are tests in `tests/test_pg.py` and `tests/test_connect.py`.",
 ]
 
 

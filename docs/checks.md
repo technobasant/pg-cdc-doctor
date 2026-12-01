@@ -35,7 +35,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Severity:** fail
 - **What it means:** max_wal_senders minus the rows in pg_stat_replication is 0.
 - **Why it matters for CDC:** Every streaming consumer, logical or physical, holds one WAL sender. With none free the connector's replication connection is refused.
-- **Fix:** Raise max_wal_senders (restart required). Keep it at least as large as max_replication_slots plus the number of physical standbys and base-backup clients.
+- **Fix:** Raise max_wal_senders (restart required). It has to cover every walsender connection that can be open at the same time: the CDC consumers, the physical standbys and every pg_basebackup run. It is not derived from max_replication_slots, because a slot can exist without a connection.
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-WAL-SENDERS>
 
@@ -79,7 +79,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 
 - **Severity:** info (fail below 13)
 - **What it means:** Reports the server version. Below 13 the tool refuses to continue.
-- **Why it matters for CDC:** The checks rely on catalog columns that exist from 13 on (for example pg_replication_slots.wal_status and max_slot_wal_keep_size), and 12 and older are out of community support.
+- **Why it matters for CDC:** The checks rely on catalog columns that exist from 13 on (for example pg_replication_slots.wal_status and max_slot_wal_keep_size), and 12 and older are out of community support. PostgreSQL 13 (end of life November 2025) and 14 (end of life November 2026) are out of community support too, but the tool still checks them; the finding stays info and says so.
 - **Fix:** Upgrade to a supported major version.
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/release.html>
@@ -118,7 +118,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC021: inactive logical slot
 
 - **Severity:** warn
-- **What it means:** A logical slot has active = false. The finding states how much WAL it retains (pg_wal_lsn_diff(current LSN, restart_lsn)).
+- **What it means:** A logical slot has active = false. The finding states how much WAL it retains (pg_wal_lsn_diff(current LSN, restart_lsn)). A slot synchronized to a standby (synced = true, PostgreSQL 17 and later) is never read there by design and is not flagged.
 - **Why it matters for CDC:** Nothing is consuming the slot, so the primary keeps WAL for it and the retained amount only grows.
 - **Fix:** Restart the consumer, or drop the slot if the consumer is gone: SELECT pg_drop_replication_slot('<slot>').
 - **Versions:** 13-18
@@ -153,11 +153,11 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-publication.html>
 
-### CDC031: replica identity NOTHING
+### CDC031: replica identity NOTHING, or USING INDEX with the index gone
 
 - **Severity:** fail (per table)
-- **What it means:** A captured table has relreplident = 'n'.
-- **Why it matters for CDC:** Same consequence as CDC030: UPDATE and DELETE on a table in a publication that publishes them fail in the application.
+- **What it means:** A captured table has relreplident = 'n', or relreplident = 'i' while no index of the table is marked indisreplident (REPLICA IDENTITY USING INDEX, then the index was dropped).
+- **Why it matters for CDC:** Same consequence as CDC030: UPDATE and DELETE on a table in a publication that publishes them fail in the application. The dropped-index case keeps relreplident = 'i' and behaves exactly like NOTHING (measured on PostgreSQL 13 to 18, scenario cdc031_replica_identity_index_dropped).
 - **Fix:** ALTER TABLE <t> REPLICA IDENTITY DEFAULT (needs a primary key), USING INDEX, or FULL.
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-REPLICA-IDENTITY>
@@ -201,7 +201,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC045: generated columns
 
 - **Severity:** info (per table)
-- **What it means:** A captured table has generated columns. Before PostgreSQL 18 they are never published. On 18 the publication's publish_generated_columns setting decides (the check reads pg_publication.pubgencols when that column exists).
+- **What it means:** A captured table has generated columns. Before PostgreSQL 18 they are never published. On 18 the publication's publish_generated_columns setting decides (the check reads pg_publication.pubgencols when that column exists), unless the table has a column list: then the list decides, and a stored generated column it names is published whatever the setting says.
 - **Why it matters for CDC:** Consumers do not see unpublished generated columns in change events.
 - **Fix:** Compute the value downstream, or on PostgreSQL 18 set publish_generated_columns = stored on the publication.
 - **Versions:** 13-18 (publish_generated_columns: 18)
@@ -227,12 +227,12 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 
-### CDC042: column list omits a replica identity column
+### CDC042: column list does not cover the replica identity
 
 - **Severity:** fail (per table)
-- **What it means:** A published table's column list leaves out a column of its replica identity while the publication publishes updates or deletes.
-- **Why it matters for CDC:** PostgreSQL rejects UPDATE and DELETE on that table in the application ('cannot update table ... because ... column list ... does not cover the replica identity').
-- **Fix:** Add the identity columns to the column list, or change the replica identity.
+- **What it means:** A published table's column list leaves out a column of its replica identity while the publication publishes updates or deletes. Also any column list on a table with REPLICA IDENTITY FULL, even one that names every column.
+- **Why it matters for CDC:** PostgreSQL rejects UPDATE and DELETE on that table in the application ('cannot update table ... Column list used by the publication does not cover the replica identity'). With REPLICA IDENTITY FULL this happens with any column list, also one naming every column and also on a table with a primary key (measured on PostgreSQL 15, 16, 17 and 18).
+- **Fix:** Add the identity columns to the column list, or change the replica identity. For a FULL table, publish it without a column list or give it a primary key or unique not-null index as its replica identity; FULL does not help, it fails with any column list.
 - **Versions:** 15-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-col-lists.html>
 
@@ -271,7 +271,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Severity:** warn (per slot)
 - **What it means:** A non-temporary logical slot has failover = false while the primary has a physical standby.
 - **Why it matters for CDC:** Only failover = true slots are synchronized to standbys. After a promotion this slot does not exist on the new primary.
-- **Fix:** Recreate the slot with failover = true (pg_create_logical_replication_slot(..., failover => true), slot.failover = true in Debezium, failover = true on a subscription).
+- **Fix:** Enable failover on the existing slot, which keeps its position: on PostgreSQL 17 and later, over a replication connection and while no consumer holds the slot, psql "dbname=<db> replication=database" -c 'ALTER_REPLICATION_SLOT <slot> ( FAILOVER true )' (measured on 17 and 18: failover becomes true, restart_lsn and confirmed_flush_lsn do not change). For a subscription, disable it and run ALTER SUBSCRIPTION ... SET (failover = true). Recreating the slot with failover = true (pg_create_logical_replication_slot(..., failover => true), slot.failover = true in Debezium) is the last resort: the new slot has no position.
 - **Versions:** 17-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-failover.html>
 - **See also:** [pg_replication_slots](https://www.postgresql.org/docs/17/view-pg-replication-slots.html)
@@ -385,10 +385,10 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 
 ### CDC064: the connector's slot exists with another plugin, or is in use
 
-- **Severity:** fail
+- **Severity:** fail (warn when the slot is only active)
 - **What it means:** With --debezium: slot.name (default debezium) exists as a physical slot, with a plugin other than plugin.name, in another database, or is active.
-- **Why it matters for CDC:** A slot keeps the plugin it was created with and belongs to one database, and only one consumer can stream from it. The connector cannot start in any of these cases. An active slot is expected when the connector in this very file is running.
-- **Fix:** Choose another slot.name, or drop the slot and let the connector create it (that means a new snapshot or a gap).
+- **Why it matters for CDC:** A slot keeps the plugin it was created with and belongs to one database, and only one consumer can stream from it. The connector cannot start in any of these cases. An active slot is only a warning, because it is expected when the connector in this very file is the one running.
+- **Fix:** Choose another slot.name, or drop the slot and let the connector create it (that means a new snapshot or a gap). For an active slot: nothing to do if the connector in the file is the one running, otherwise stop the other consumer.
 - **Versions:** Debezium 3.7; PostgreSQL 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS>
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-slot-name>
@@ -398,7 +398,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Severity:** warn
 - **What it means:** With --debezium: slot.failover is true on a server before PostgreSQL 17; or the server is 17 or later and has a physical standby while slot.failover is not true; or slot.failover is true and the slot already exists with failover = false.
 - **Why it matters for CDC:** The Debezium documentation says the connector does not create a failover slot when the primary runs PostgreSQL 16 or earlier, and that slot.failover decides whether it creates one (it does not alter an existing slot). Without a failover slot the connector has no slot on the new primary after a failover.
-- **Fix:** Upgrade the server for slot.failover; set slot.failover = true and synchronized_standby_slots; recreate an existing slot.
+- **Fix:** Upgrade the server for slot.failover; set slot.failover = true and synchronized_standby_slots; for an existing slot, enable failover in place with ALTER_REPLICATION_SLOT <slot> ( FAILOVER true ) on PostgreSQL 17 and later, and recreate the slot only as a last resort.
 - **Versions:** Debezium 3.7; PostgreSQL 13-18 (failover slots: 17)
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-failover.html>
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-slot-failover>
@@ -421,7 +421,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - CDC053, measured. The documentation of `synchronized_standby_slots` says logical replication does not proceed when a named slot does not exist or is invalidated. On PostgreSQL 17 and 18 the scenarios measured more: a named slot that does not exist, a named *logical* slot, and a named physical slot with no standby attached (once new WAL is written beyond what the slot has confirmed) each block the logical WAL sender. While blocked its wait event in `pg_stat_activity` is `WaitForStandbyConfirmation` and the server log repeats `replication slot "X" specified in parameter "synchronized_standby_slots" does not exist` (or `cannot specify logical replication slot ...`, or `... does not have active_pid`); one bad name in a list is enough, and emptying the setting unblocks it. Only the first case is in the documentation.
 - CDC050 rests on the PostgreSQL 17 release notes ('Enable the failover of logical slots'); the PostgreSQL 13 to 16 documentation has no sentence that says logical slots are not carried to a standby.
 - Debezium: property names and defaults are those of the 3.7 PostgreSQL connector page (`plugin.name` defaults to decoderbufs, `slot.name` to debezium, `publication.name` to dbz_publication, `publication.autocreate.mode` to all_tables, `slot.failover` to false, `heartbeat.interval.ms` to 0). `slot.failover = true` on PostgreSQL 16 or earlier is a warn (CDC065), not a fail, because the 3.7 page says the connector then simply does not create a failover slot. In `filtered` mode the connector runs `ALTER PUBLICATION ... SET TABLE` at every start, so captured tables missing from the publication are info there (CDC063) and the privilege rules of CDC062 apply instead.
-- A read-only session (`default_transaction_read_only = on`) makes the server refuse data and schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard refuses state-changing functions for that reason. Both behaviours are tests in `tests/test_pg.py`.
+- A read-only session (`default_transaction_read_only = on`) makes the server refuse data and schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard therefore accepts a statement only if every function it calls is on an allowlist and none is on a deny-list of state-changing functions, and it refuses constructs that could hide a call (comments, quoted function names, dollar quoting, `U&` and `E''` strings). Both behaviours are tests in `tests/test_pg.py` and `tests/test_connect.py`.
 
 ## Documentation read for the failover and Debezium checks
 
