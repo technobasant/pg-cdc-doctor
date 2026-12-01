@@ -1,0 +1,46 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC073"
+  ],
+  "severity": {
+    "CDC073": "warn"
+  },
+  "fix_contains": {
+    "CDC073": "REFRESH SEQUENCES"
+  },
+  "native": {
+    "versions": [
+      19
+    ],
+    "steps": [
+      {
+        "on": "publisher",
+        "sql": "INSERT INTO orders (customer) SELECT 'late' || g FROM generate_series(1, 100) g"
+      },
+      {
+        "on": "subscriber",
+        "wait": "SELECT count(*) = 150 FROM orders"
+      }
+    ],
+    "apply_fix": {
+      "CDC073": "subscriber"
+    },
+    "fix_wait": 10,
+    "after_fix": {
+      "must_not": [
+        "CDC073"
+      ],
+      "must_ok": [
+        "CDC073"
+      ],
+      "consequence": [
+        {
+          "on": "subscriber",
+          "query": "SELECT last_value FROM orders_id_seq",
+          "contains": "150"
+        }
+      ]
+    }
+  }
+}

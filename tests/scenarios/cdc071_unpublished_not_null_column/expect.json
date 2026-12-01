@@ -1,0 +1,28 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC071"
+  ],
+  "severity": {
+    "CDC071": "fail"
+  },
+  "native": {
+    "versions": [
+      16,
+      17,
+      19
+    ],
+    "wait_ready": false,
+    "steps": [
+      {
+        "on": "subscriber",
+        "sleep": 8
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "violates not-null constraint"
+      }
+    ]
+  }
+}

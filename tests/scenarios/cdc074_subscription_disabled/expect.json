@@ -1,0 +1,21 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC074",
+    "CDC079"
+  ],
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "ALTER SUBSCRIPTION sub_native DISABLE"
+      }
+    ]
+  }
+}

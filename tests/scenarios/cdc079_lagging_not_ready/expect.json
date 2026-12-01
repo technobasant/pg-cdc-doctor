@@ -1,0 +1,36 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC079",
+    "CDC075"
+  ],
+  "severity": {
+    "CDC079": "fail"
+  },
+  "detail_contains": {
+    "CDC079": "behind the publisher"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "ALTER SUBSCRIPTION sub_native DISABLE"
+      },
+      {
+        "on": "publisher",
+        "wait": "SELECT NOT active FROM pg_replication_slots WHERE slot_name = 'sub_native'",
+        "seconds": 20
+      },
+      {
+        "on": "publisher",
+        "sql": "INSERT INTO orders SELECT g, repeat('x', 900), g FROM generate_series(100, 40000) g"
+      }
+    ]
+  }
+}

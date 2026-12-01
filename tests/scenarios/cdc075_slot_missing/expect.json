@@ -1,0 +1,45 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC075"
+  ],
+  "severity": {
+    "CDC075": "fail"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "ALTER SUBSCRIPTION sub_native DISABLE"
+      },
+      {
+        "on": "publisher",
+        "wait": "SELECT NOT active FROM pg_replication_slots WHERE slot_name = 'sub_native'",
+        "seconds": 20
+      },
+      {
+        "on": "publisher",
+        "sql": "SELECT pg_drop_replication_slot('sub_native')"
+      },
+      {
+        "on": "subscriber",
+        "sql": "ALTER SUBSCRIPTION sub_native ENABLE"
+      },
+      {
+        "on": "subscriber",
+        "sleep": 7
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "replication slot \"sub_native\" does not exist"
+      }
+    ]
+  }
+}
