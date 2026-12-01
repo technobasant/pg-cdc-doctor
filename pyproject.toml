@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "pg-cdc-doctor"
 dynamic = ["version"]
-description = "Read-only checker: is this PostgreSQL database ready for logical-replication CDC, and what will break."
+description = "Read-only PostgreSQL CDC checker: finds what fills the disk, loses the slot on failover or drops rows, for Debezium, Kafka Connect, native logical replication and 13 CDC services."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Basant Bhattarai" }]
 requires-python = ">=3.10"
-keywords = ["postgresql", "cdc", "logical-replication", "debezium", "pgoutput", "replication-slot"]
+keywords = ["postgresql", "cdc", "change-data-capture", "logical-replication", "debezium", "kafka-connect", "pgoutput", "replication-slot", "wal", "failover", "aws-dms", "data-engineering"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",

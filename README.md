@@ -1,15 +1,46 @@
 # pg-cdc-doctor
 
-pg-cdc-doctor connects to a PostgreSQL database with a read-only session and lists what will stop
-a logical-replication CDC consumer (Debezium, native logical replication, or a managed CDC
-service) from starting or keeping up, and what is going wrong while it runs. It reads server
-settings, the connecting role, replication slots and their runtime health, tables without a usable
-replica identity, publication definitions, failover and standby settings (PostgreSQL 17 and
-later), the subscriber of a native logical replication setup, a Debezium connector configuration
-compared with the database, and the state of the connector on a Kafka Connect cluster. A consumer
-profile judges the findings by the rules the consumer's own documentation states. Every finding
-has a stable ID (CDC001 to CDC083), a severity, an explanation and a fix, and the tool can write
-the SQL behind the findings to a file for review. It runs on PostgreSQL 13 to 19.
+Change data capture from PostgreSQL tends to fail in the same few ways: a stalled slot keeps WAL
+until the disk fills, a failover leaves the logical slot behind, a slot created again starts past
+the consumer's position and rows go missing, a subscriber without a new column stops replicating.
+pg-cdc-doctor finds these before they happen and while the pipeline runs. It reads the database
+with a read-only session, and, when you point it at them, the Kafka Connect cluster, a standby and
+the subscriber, and reports each finding with a stable ID, a severity, the reason and the fix.
+`--fix-sql` writes the SQL behind the fixes to a file for you to review; the tool never runs it.
+
+It works with whatever reads the changes: Debezium on Kafka Connect, native logical replication,
+or one of 13 CDC services (AWS DMS, Google Datastream, Fivetran, Airbyte, ClickHouse ClickPipes,
+Confluent Cloud, Databricks Lakeflow Connect, Snowflake Openflow, Estuary, Materialize, Redpanda
+Connect, RisingWave, Striim). `--consumer NAME` judges the findings by the rules that consumer's
+own documentation states. PostgreSQL 13 to 19, self-hosted or on a managed service.
+
+## The failures it looks for
+
+| What goes wrong | Reported by | Checks |
+|---|---|---|
+| A slot whose consumer stopped keeps WAL until the disk fills and the server goes read-only | [400 GB of pg_wal after a Debezium pod crash](https://www.michal-drozd.com/en/blog/postgresql-replication-slot-bloat/); [Azure server switched to read-only](https://haiderzdbre.substack.com/p/postgresql-logical-replication-slots-disk-space); [a connector FAILED for nine days](https://www.datalane-data.blog/blog/debezium-cdc-postgres-guide/) | CDC004, CDC020 to CDC022, CDC027, CDC081, CDC083 |
+| A failover leaves the logical slot behind and replication restarts from scratch | [slots gone after a Patroni failover](https://pocketgamer.biz/how-world-war-heroes-merged-100m-player-accounts-and-reshaped-matchmaking); [Patroni drops slots it does not know](https://stormatics.tech/blogs/when-patroni-silently-deletes-your-replication-slots); measured here: no logical slot on the promoted server on 13 to 16 | CDC050 to CDC059, CDC065, CDC078 |
+| A slot created again starts past the consumer's offset and the rows in between are lost | [the event-gap risk after promotion](https://franejelavic.github.io/writing/debezium-postgresql-production-lessons/); measured here with Debezium 3.7.1: a connector resumed `RUNNING` and lost them without an error | CDC082 |
+| A column added on the publisher but not on the subscriber stops replication and pins `catalog_xmin` | [catalog autovacuum churn from a stalled slot](https://blog.keikooda.net/2023/03/05/xmin-horizon/) | CDC071, CDC074, CDC025 |
+| A table without a usable replica identity makes UPDATE and DELETE fail on the publisher, or reach the consumer without a key | the PostgreSQL documentation on replica identity | CDC030, CDC031, CDC036, CDC037, CDC042, CDC043 |
+| An unchanged TOAST value arrives as a placeholder and overwrites the real value downstream | [data loss with no errors](https://dev.to/pipelinewhiteboard/the-silent-cdc-bug-data-loss-with-no-errors-5ahh) | CDC033 |
+| A heartbeat that should keep a quiet slot moving fails, and the task stays `RUNNING` | measured here with Debezium 3.7.1 | CDC066, CDC067 |
+
+The full list is under [What it checks](#what-it-checks); [The evidence](#the-evidence) says what
+was measured on real servers and how.
+
+## When to run it
+
+- **Before a consumer is connected**: settings, the role, slots, publications, replica identity
+  and the consumer's own rules, with the SQL to fix them.
+- **In CI**: the GitHub Action, run against a database migrated to the pull request's schema,
+  fails the pull request when a migration adds a table without a key or leaves a captured table
+  out of the publication ([docs/ci.md](docs/ci.md)).
+- **On a schedule**: `--format prometheus` writes the findings and per-slot figures (retained WAL,
+  `xmin` age, time inactive) for alerting; with `--connect-url` the connector's state is a finding
+  too ([docs/monitoring.md](docs/monitoring.md)).
+- **Before a failover or a cutover**: `--standby-dsn` for slot synchronization on PostgreSQL 17 and
+  later, `--target-dsn` for the subscriber and the cutover summary (CDC079).
 
 ## Install
 
@@ -26,8 +57,8 @@ uvx pg-cdc-doctor check --help
 To pin a version, which is what a scheduled job or a CI run should do:
 
 ```sh
-pip install pg-cdc-doctor==0.2.0
-uvx pg-cdc-doctor@0.2.0 check --help
+pip install pg-cdc-doctor==0.2.1
+uvx pg-cdc-doctor@0.2.1 check --help
 ```
 
 Python 3.10 or later. The only dependency is psycopg 3.
@@ -717,7 +748,10 @@ and its `summary` is `{"fail": 1, "warn": 0, "info": 5}`. Each finding has `id`,
 
 ## Related tools
 
-Two other tools check part of the same ground, each as part of a larger product:
+Other tools cover part of the same ground. They fall into two groups.
+
+**Readiness checks that belong to one pipeline.** Each checks what its own product needs, when
+its own task starts:
 
 - [AWS DMS premigration assessments for PostgreSQL](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.AssessmentReport.PG.html)
   run for a DMS migration task. Several read the same source settings as this tool (`wal_level`,
@@ -728,11 +762,21 @@ Two other tools check part of the same ground, each as part of a larger product:
   PostgreSQL changes to Parquet files. Its `pg-cdc preflight` command checks `wal_level`, the
   replication privilege, CREATE on the database, slot headroom and replica identity, with
   remediation for RDS and Aurora.
+- [pg_easy_replicate](https://github.com/shayonj/pg_easy_replicate) moves a database with logical
+  replication; its `config_check` command "prints if source and target database have the required
+  config".
 
-pg-cdc-doctor is not tied to a pipeline. It reads the database without changing it, runs on
-PostgreSQL 13 to 19, checks failover readiness on a primary and a standby (17 and later), and
-compares a Debezium connector file, or the connector's live configuration and state on Kafka
-Connect, with the live database.
+**Monitoring that measures the slot.** [check_postgres](https://bucardo.org/check_postgres/check_postgres.pl.html)
+has a `replication_slots` action that checks "the quantity of WAL retained for any replication
+slots", and Prometheus exporters chart server statistics. They say that a slot is growing, not why:
+whether its consumer is down, failed, pointed at another slot, or never advancing it.
+
+pg-cdc-doctor is not tied to one pipeline and reads both sides. It judges the database by the rules
+of 15 consumers, and it reads the consumer as well: the connector's configuration, state and
+committed offset on Kafka Connect, the subscriber of a native subscription, and the standby a slot
+must survive on. That is how it catches the failures that each side alone reports as healthy, such
+as a connector that is `RUNNING` after its slot was created again (CDC082). It changes nothing on
+either side. Its Prometheus output can sit next to an existing exporter.
 
 ## License
 

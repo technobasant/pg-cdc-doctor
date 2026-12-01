@@ -20,7 +20,7 @@ inputs:
     default: ""
   version:
     description: >-
-      pg-cdc-doctor version from PyPI, for example `0.2.0`, or `latest`. Pin it in CI so a new
+      pg-cdc-doctor version from PyPI, for example `0.2.1`, or `latest`. Pin it in CI so a new
       release cannot change the result of a pull request.
     required: false
     default: latest
