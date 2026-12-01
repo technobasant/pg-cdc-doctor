@@ -1,0 +1,28 @@
+{
+  "description": "A standby with hot_standby_feedback off and no primary_slot_name.",
+  "pair": true,
+  "min_version": 16,
+  "args": [
+    "--dsn",
+    "{standby_dsn}"
+  ],
+  "standby_args": [
+    "hot_standby_feedback=off",
+    "primary_slot_name="
+  ],
+  "must": [
+    "CDC029:hot_standby_feedback",
+    "CDC029:primary_slot_name"
+  ],
+  "severity": {
+    "CDC029:hot_standby_feedback": "fail",
+    "CDC029:primary_slot_name": "warn"
+  },
+  "must_not": [
+    "CDC029:standby"
+  ],
+  "exit_code": 1,
+  "fix_contains": {
+    "CDC029": "hot_standby_feedback"
+  }
+}

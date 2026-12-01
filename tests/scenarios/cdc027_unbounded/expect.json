@@ -1,0 +1,15 @@
+{
+  "description": "max_slot_wal_keep_size = -1: a dead consumer can fill the disk. Info for the generic profile.",
+  "server_args": [
+    "max_slot_wal_keep_size=-1"
+  ],
+  "must": [
+    "CDC027:max_slot_wal_keep_size"
+  ],
+  "severity": {
+    "CDC027:max_slot_wal_keep_size": "info"
+  },
+  "detail_contains": {
+    "CDC027": "fill the disk"
+  }
+}

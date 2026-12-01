@@ -1,0 +1,20 @@
+{
+  "description": "WAL past max_slot_wal_keep_size was removed: the slot is unusable (wal_status lost, invalidation_reason wal_removed on 17+).",
+  "server_args": [
+    "max_wal_size=32MB",
+    "max_slot_wal_keep_size=32MB"
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC024:cdc024_lost"
+  ],
+  "severity": {
+    "CDC024:cdc024_lost": "fail"
+  },
+  "fix_contains": {
+    "CDC024": "Drop the slot"
+  },
+  "title_contains": {
+    "CDC024": "wal_removed"
+  }
+}

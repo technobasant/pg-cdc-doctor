@@ -178,55 +178,55 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC014: idle_replication_slot_timeout can invalidate the consumer's slot (18+)
 
 - **Severity:** warn
-- **What it means:** idle_replication_slot_timeout is set to a value shorter than the consumer may stay offline.
-- **Why it matters for CDC:** A slot idle for longer than the timeout is invalidated and the consumer must re-snapshot.
-- **Fix:** Set idle_replication_slot_timeout to 0 or to more than the consumer's longest planned downtime.
+- **What it means:** idle_replication_slot_timeout is above 0 but shorter than the outage the consumer must survive: the consumer's documented minimum, or 24 hours when the profile states none. Slots that are inactive now are listed with the time they have left.
+- **Why it matters for CDC:** From PostgreSQL 18 a slot that stays inactive for longer than the timeout is invalidated at the next checkpoint, and the consumer has to re-snapshot. Slots synchronized to a standby are exempt. The 24 hour default is this tool's judgment, not a PostgreSQL rule. Source: https://www.postgresql.org/docs/18/runtime-config-replication.html#GUC-IDLE-REPLICATION-SLOT-TIMEOUT
+- **Fix:** Set idle_replication_slot_timeout to 0, or to more than the consumer's longest outage. The fix SQL sets the smallest value this check accepts.
 - **Versions:** 18-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-IDLE-REPLICATION-SLOT-TIMEOUT>
 
 ### CDC024: slot invalidated or conflicting
 
 - **Severity:** fail (per slot)
-- **What it means:** A logical slot has an invalidation_reason or is conflicting.
-- **Why it matters for CDC:** An invalidated slot cannot be read again: the consumer has lost its position.
-- **Fix:** Drop the slot, let the consumer create a new one and re-snapshot, and remove the cause.
+- **What it means:** A logical slot is unusable: wal_status is lost (13-16), conflicting is true (16+), or invalidation_reason is set (17+: wal_removed, rows_removed, wal_level_insufficient, and idle_timeout from 18).
+- **Why it matters for CDC:** An invalidated slot cannot be read again: the consumer has lost its position and has to re-snapshot. CDC020 reports the WAL status; this check names the reason and the cause to remove. Source: https://www.postgresql.org/docs/current/view-pg-replication-slots.html
+- **Fix:** Drop the slot (the fix SQL has it commented out), let the consumer create a new slot and re-snapshot, and remove the cause the finding names.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
 
 ### CDC025: slot pins xmin/catalog_xmin (vacuum and wraparound)
 
 - **Severity:** warn/fail (per slot)
-- **What it means:** A slot's xmin or catalog_xmin is old, which holds back vacuum.
-- **Why it matters for CDC:** A pinned xmin stops cleanup of dead rows and catalog rows and can lead to transaction ID wraparound.
-- **Fix:** Get the consumer reading again, or drop the slot if nobody needs it.
+- **What it means:** The age of a logical slot's xmin or catalog_xmin is above autovacuum_freeze_max_age (warn) or above vacuum_failsafe_age (fail; 1.6 billion on 13, which has no such setting).
+- **Why it matters for CDC:** A slot holds back the oldest transaction VACUUM may clean up to: dead rows and dead catalog rows newer than it stay, relfrozenxid cannot advance past it, and a stuck slot moves the cluster toward transaction ID wraparound. Sources: https://www.postgresql.org/docs/current/view-pg-replication-slots.html and https://www.postgresql.org/docs/current/routine-vacuuming.html#VACUUM-FOR-WRAPAROUND
+- **Fix:** Get the consumer confirming changes again, or drop the slot if nobody needs it (the fix SQL for an inactive slot has the drop commented out).
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
 
 ### CDC026: decoding spills to disk
 
 - **Severity:** warn/info (per slot)
-- **What it means:** A slot's pg_stat_replication_slots counters show decoded transactions spilled to disk.
-- **Why it matters for CDC:** Spilling slows decoding and means transactions exceed logical_decoding_work_mem.
-- **Fix:** Raise logical_decoding_work_mem or split large transactions.
-- **Versions:** 13-19
-- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-stat-replication-slots.html>
+- **What it means:** pg_stat_replication_slots shows decoded data spilled to disk: warn when at least 20% of a slot's decoded bytes and at least 100 MB were spilled since its statistics were reset, info for a smaller spill.
+- **Why it matters for CDC:** A transaction that outgrows logical_decoding_work_mem (64 MB by default) is written to files under pg_replslot and read back: decoding slows down and the primary uses disk. The 20% and 100 MB thresholds are this tool's judgment. Sources: https://www.postgresql.org/docs/current/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-SLOTS-VIEW and https://www.postgresql.org/docs/current/runtime-config-resource.html#GUC-LOGICAL-DECODING-WORK-MEM
+- **Fix:** Raise logical_decoding_work_mem (each decoding slot may use that much memory) or split the large transactions. A consumer that speaks pgoutput protocol version 2 or later can ask for streaming of in-progress transactions.
+- **Versions:** 14-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-SLOTS-VIEW>
 
 ### CDC027: WAL retention budget in hours vs the consumer
 
 - **Severity:** info/warn
-- **What it means:** The WAL the slot can retain (max_slot_wal_keep_size) covers fewer hours of writes than the consumer's tolerated downtime.
-- **Why it matters for CDC:** If the consumer is down longer than the budget allows, its slot is invalidated.
-- **Fix:** Size max_slot_wal_keep_size to the WAL written during the longest tolerated downtime.
+- **What it means:** max_slot_wal_keep_size divided by the measured WAL rate retains fewer hours of WAL than the consumer's documented downtime (1 hour when the profile states none), or is -1 where the consumer's documentation advises against that. The finding gives the hours and says where the rate came from.
+- **Why it matters for CDC:** A slot whose consumer is offline longer than the budget loses its WAL and is invalidated. The rate is pg_stat_wal.wal_bytes since its statistics were reset (14+) or two readings taken with --sample SECONDS; an average hides peaks. Source: https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-SLOT-WAL-KEEP-SIZE. A consumer's own number cites the vendor's page.
+- **Fix:** Set max_slot_wal_keep_size to the WAL written during the longest tolerated outage. The fix SQL sizes it to the required hours at the measured average; add headroom for peaks.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-SLOT-WAL-KEEP-SIZE>
 
 ### CDC029: decoding from a standby
 
-- **Severity:** fail/warn
-- **What it means:** --dsn points at a standby (the server is in recovery) and a logical consumer would decode from it.
-- **Why it matters for CDC:** Logical decoding on a standby needs PostgreSQL 16 or later, hot_standby_feedback and a primary that can serve it.
-- **Fix:** Decode from the primary, or meet the standby requirements and check the consumer supports it.
-- **Versions:** 16-19
+- **Severity:** fail/warn/info
+- **What it means:** --dsn is a standby (the server is in recovery) and a logical consumer would decode from it. That needs PostgreSQL 16 or later, a consumer that supports it, hot_standby_feedback = on and, as the documentation highly recommends, a physical slot on the primary (primary_slot_name).
+- **Why it matters for CDC:** Without hot_standby_feedback the primary may remove catalog rows the slot needs and the slot is invalidated; without a physical slot the feedback is lost when the connection drops. Slot creation and progress also wait for activity on the primary. Source: https://www.postgresql.org/docs/16/logicaldecoding-explanation.html
+- **Fix:** Decode from the primary, or meet the standby requirements: PostgreSQL 16+, hot_standby_feedback = on, primary_slot_name set, and call pg_log_standby_snapshot() on the primary to speed up slot creation.
+- **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html>
 
 ## Tables

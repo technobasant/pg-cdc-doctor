@@ -1,0 +1,7 @@
+{
+  "description": "A slot that can still be read: ok. The scenario asserts no fail or warn finding: ok findings are not part of the harness comparison.",
+  "must": [],
+  "must_not": [
+    "CDC024"
+  ]
+}
