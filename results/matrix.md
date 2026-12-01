@@ -1,6 +1,6 @@
 # Scenario matrix
 
-Generated 2026-12-01 by `scripts/matrix.py`. Each cell is the verdict against the scenario's `expect.json`, then the finding counts as fail/warn/info. `n/a` means the scenario needs a newer PostgreSQL than that column.
+Generated 2026-12-01 by `scripts/matrix.py`. Each cell is the verdict against the scenario's `expect.json`, then the finding counts as fail/warn/info. `n/a` means the scenario does not apply to that PostgreSQL version (it needs a newer one, or it is about servers older than 17).
 
 Servers (plain `postgres:<major>` images):
 
@@ -54,6 +54,31 @@ Servers (plain `postgres:<major>` images):
 | `cdc045_generated_columns` | PASS 0/0/2 | PASS 0/0/2 | PASS 0/0/2 | PASS 0/0/2 | PASS 0/0/2 | PASS 0/0/2 |
 | `cdc045_generated_columns_pg18_none` | n/a | n/a | n/a | n/a | n/a | PASS 0/0/2 |
 | `cdc045_generated_columns_pg18_stored` | n/a | n/a | n/a | n/a | n/a | PASS 0/0/2 |
+| `cdc050_no_failover_before_17` | PASS 0/2/4 | PASS 0/2/4 | PASS 0/2/4 | PASS 0/2/4 | n/a | n/a |
+| `cdc051_slot_without_failover` | n/a | n/a | n/a | n/a | PASS 0/2/4 | PASS 0/2/4 |
+| `cdc052_no_synchronized_standby_slots` | n/a | n/a | n/a | n/a | PASS 0/2/4 | PASS 0/2/4 |
+| `cdc053_inactive_physical_slot` | n/a | n/a | n/a | n/a | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc053_logical_slot_named` | n/a | n/a | n/a | n/a | PASS 1/1/4 | PASS 1/1/4 |
+| `cdc053_missing_slot` | n/a | n/a | n/a | n/a | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc055_sync_replication_slots_off` | n/a | n/a | n/a | n/a | PASS 1/2/4 | PASS 1/2/4 |
+| `cdc056_hot_standby_feedback_off` | n/a | n/a | n/a | n/a | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc057_primary_slot_name_empty` | n/a | n/a | n/a | n/a | PASS 2/0/4 | PASS 2/0/4 |
+| `cdc058_conninfo_without_dbname` | n/a | n/a | n/a | n/a | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc059_slot_not_synced` | n/a | n/a | n/a | n/a | PASS 0/2/4 | PASS 0/2/4 |
+| `cdc060_default_plugin_decoderbufs` | PASS 0/1/6 | PASS 0/1/6 | PASS 0/1/6 | PASS 0/1/6 | PASS 0/1/6 | PASS 0/1/6 |
+| `cdc061_wrong_database` | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc062_all_tables_not_superuser` | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc062_disabled_publication_missing` | PASS 1/0/5 | PASS 1/0/5 | PASS 1/0/5 | PASS 1/0/5 | PASS 1/0/5 | PASS 1/0/5 |
+| `cdc062_filtered_not_owner` | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc063_filtered_adds_table` | PASS 0/0/5 | PASS 0/0/5 | PASS 0/0/5 | PASS 0/0/5 | PASS 0/0/5 | PASS 0/0/5 |
+| `cdc063_table_missing_from_publication` | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc064_slot_active` | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 | PASS 1/0/4 |
+| `cdc064_slot_wrong_plugin` | PASS 1/1/4 | PASS 1/1/4 | PASS 1/1/4 | PASS 1/1/4 | PASS 1/1/4 | PASS 1/1/4 |
+| `cdc065_failover_not_requested` | n/a | n/a | n/a | n/a | PASS 0/1/4 | PASS 0/1/4 |
+| `cdc065_failover_on_old_server` | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 | n/a | n/a |
+| `cdc066_no_heartbeat` | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 | PASS 0/1/4 |
 | `clean` | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 |
 | `clean_all_tables` | PASS 0/0/3 | PASS 0/0/3 | PASS 0/0/3 | PASS 0/0/3 | PASS 0/0/3 | PASS 0/0/3 |
-| **passed** | **37/37** | **37/37** | **41/41** | **41/41** | **41/41** | **43/43** |
+| `clean_debezium` | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 | PASS 0/0/4 |
+| `clean_failover` | n/a | n/a | n/a | n/a | PASS 0/0/4 | PASS 0/0/4 |
+| **passed** | **50/50** | **50/50** | **54/54** | **54/54** | **64/64** | **66/66** |

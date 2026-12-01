@@ -36,6 +36,66 @@
           "counts": null,
           "problems": []
         },
+        "cdc051_slot_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_logical_slot_named": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_missing_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc059_slot_not_synced": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_not_requested": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "clean_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc001_managed_hints": {
           "status": "pass",
           "problems": [],
@@ -66,7 +126,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -84,7 +144,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -101,7 +161,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -117,7 +177,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.8
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -133,7 +193,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.9
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -149,7 +209,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -166,7 +226,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -182,7 +242,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -198,7 +258,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -279,7 +339,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -313,7 +373,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -361,7 +421,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
@@ -424,7 +484,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
@@ -471,7 +531,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -486,7 +546,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -518,7 +578,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.7
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -533,7 +593,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 1.2
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -549,7 +609,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.9
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -566,7 +626,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc044_table_not_in_publication": {
           "status": "pass",
@@ -582,7 +642,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -598,7 +658,220 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.5
+        },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.6
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.6
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.6
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.7
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.7
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.7
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.8
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 1.0
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.7
+        },
+        "cdc065_failover_on_old_server": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.6
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.7
         },
         "clean": {
           "status": "pass",
@@ -633,6 +906,24 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
           "seconds": 0.5
         },
         "cdc020_extended": {
@@ -651,7 +942,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 1.7
+          "seconds": 1.4
         },
         "cdc020_lost": {
           "status": "pass",
@@ -669,7 +960,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 1.9
+          "seconds": 1.7
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -687,7 +978,27 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 2.8
+          "seconds": 3.0
+        },
+        "cdc050_no_failover_before_17": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC050:standbys=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.5
         }
       }
     },
@@ -725,6 +1036,66 @@
           "counts": null,
           "problems": []
         },
+        "cdc051_slot_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_logical_slot_named": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_missing_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc059_slot_not_synced": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_not_requested": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "clean_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc001_managed_hints": {
           "status": "pass",
           "problems": [],
@@ -755,7 +1126,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -773,7 +1144,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -806,7 +1177,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -822,7 +1193,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -838,7 +1209,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -855,7 +1226,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -871,7 +1242,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -904,7 +1275,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.2
+          "seconds": 0.4
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -986,7 +1357,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -1075,7 +1446,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.3,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
@@ -1136,7 +1507,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
@@ -1175,7 +1546,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.9
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -1191,7 +1562,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 1.6
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -1207,7 +1578,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -1222,7 +1593,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -1238,7 +1609,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -1271,7 +1642,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -1289,6 +1660,219 @@
           "server_version": "14.24",
           "seconds": 0.4
         },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.6
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.7
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.7
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.7
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.8
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.7
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.6
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 1.2
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.7
+        },
+        "cdc065_failover_on_old_server": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.9
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.6
+        },
         "clean": {
           "status": "pass",
           "problems": [],
@@ -1305,7 +1889,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "clean_all_tables": {
           "status": "pass",
@@ -1322,7 +1906,25 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.4
+        },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.7
         },
         "cdc020_extended": {
           "status": "pass",
@@ -1340,7 +1942,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 1.7
+          "seconds": 1.2
         },
         "cdc020_lost": {
           "status": "pass",
@@ -1358,7 +1960,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 1.2
+          "seconds": 1.6
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -1376,7 +1978,27 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 3.0
+          "seconds": 3.1
+        },
+        "cdc050_no_failover_before_17": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC050:standbys=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.5
         }
       }
     },
@@ -1394,6 +2016,66 @@
           "counts": null,
           "problems": []
         },
+        "cdc051_slot_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_logical_slot_named": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_missing_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc059_slot_not_synced": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_not_requested": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "clean_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc001_managed_hints": {
           "status": "pass",
           "problems": [],
@@ -1408,7 +2090,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "cdc001_wal_level_replica": {
           "status": "pass",
@@ -1424,7 +2106,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -1442,7 +2124,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.1
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -1459,7 +2141,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -1475,7 +2157,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 1.1
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -1491,7 +2173,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -1507,7 +2189,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.2
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -1540,7 +2222,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 1.1
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -1573,7 +2255,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -1589,7 +2271,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -1605,7 +2287,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 4.0
+          "seconds": 4.1
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -1620,7 +2302,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.9
+          "seconds": 2.1
         },
         "cdc021_inactive_slot": {
           "status": "pass",
@@ -1655,7 +2337,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.4
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -1671,7 +2353,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.8
+          "seconds": 1.0
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -1687,7 +2369,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.7
+          "seconds": 1.1
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -1704,7 +2386,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.7
+          "seconds": 1.0
         },
         "cdc030_index_identity_ok": {
           "status": "pass",
@@ -1719,7 +2401,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
@@ -1744,7 +2426,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 1.0,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
@@ -1782,7 +2464,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.7,
+          "seconds": 1.8,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
@@ -1805,7 +2487,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 3.5,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
@@ -1829,7 +2511,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.2
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -1844,7 +2526,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.7
+          "seconds": 1.2
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -1860,7 +2542,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.1
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -1876,7 +2558,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.2
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -1891,7 +2573,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.3
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -1907,7 +2589,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.3
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -1924,7 +2606,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 1.1
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -1940,7 +2622,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 1.0,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -1964,7 +2646,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 1.7,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -1986,7 +2668,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6,
+          "seconds": 1.0,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -2032,7 +2714,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -2048,7 +2730,220 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 0.9
+        },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.0
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.5
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 2.4
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.0
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.5
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.0
+        },
+        "cdc065_failover_on_old_server": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.0
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 2.2
         },
         "clean": {
           "status": "pass",
@@ -2066,7 +2961,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 2.1
         },
         "clean_all_tables": {
           "status": "pass",
@@ -2083,7 +2978,25 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.6
+          "seconds": 0.8
+        },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.4
         },
         "cdc020_extended": {
           "status": "pass",
@@ -2101,7 +3014,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.6
+          "seconds": 2.5
         },
         "cdc020_lost": {
           "status": "pass",
@@ -2119,7 +3032,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.4
+          "seconds": 2.2
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -2137,7 +3050,27 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 2.9
+          "seconds": 3.7
+        },
+        "cdc050_no_failover_before_17": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC050:standbys=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.8
         }
       }
     },
@@ -2155,6 +3088,66 @@
           "counts": null,
           "problems": []
         },
+        "cdc051_slot_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_logical_slot_named": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc053_missing_slot": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc059_slot_not_synced": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_not_requested": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "clean_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc001_managed_hints": {
           "status": "pass",
           "problems": [],
@@ -2169,7 +3162,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.8
+          "seconds": 1.1
         },
         "cdc001_wal_level_replica": {
           "status": "pass",
@@ -2185,7 +3178,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -2203,7 +3196,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 1.1
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -2220,7 +3213,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -2252,7 +3245,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 0.9
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -2268,7 +3261,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 1.3
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -2285,7 +3278,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 1.0
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -2301,7 +3294,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 1.1
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -2317,7 +3310,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 1.1
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -2334,7 +3327,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -2350,7 +3343,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 1.0
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -2366,7 +3359,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 3.9
+          "seconds": 4.1
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -2381,7 +3374,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 2.0
+          "seconds": 2.1
         },
         "cdc021_inactive_slot": {
           "status": "pass",
@@ -2398,7 +3391,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 1.3
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -2416,7 +3409,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 1.4
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -2432,7 +3425,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 1.0
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -2448,7 +3441,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.1
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -2465,7 +3458,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 0.8
         },
         "cdc030_index_identity_ok": {
           "status": "pass",
@@ -2480,7 +3473,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
@@ -2505,7 +3498,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.7,
+          "seconds": 1.6,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
@@ -2543,7 +3536,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.6,
+          "seconds": 2.8,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
@@ -2566,7 +3559,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6,
+          "seconds": 2.1,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
@@ -2590,7 +3583,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 1.1
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -2605,7 +3598,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.2
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -2621,7 +3614,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 0.9
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -2637,7 +3630,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.3
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -2652,7 +3645,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.2
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -2668,7 +3661,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.3
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -2685,7 +3678,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 1.1
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -2701,7 +3694,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.6,
+          "seconds": 1.0,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -2725,7 +3718,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.6,
+          "seconds": 1.6,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -2747,7 +3740,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.8,
+          "seconds": 0.9,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -2770,7 +3763,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.7,
+          "seconds": 0.8,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -2793,7 +3786,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -2809,7 +3802,220 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 1.0
+        },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.9
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.7
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 2.3
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.9
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.9
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.5
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc065_failover_on_old_server": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 2.1
         },
         "clean": {
           "status": "pass",
@@ -2827,7 +4033,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 2.1
         },
         "clean_all_tables": {
           "status": "pass",
@@ -2844,7 +4050,25 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7
+          "seconds": 0.8
+        },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.4
         },
         "cdc020_extended": {
           "status": "pass",
@@ -2862,7 +4086,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.6
+          "seconds": 2.5
         },
         "cdc020_lost": {
           "status": "pass",
@@ -2880,7 +4104,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.5
+          "seconds": 2.2
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -2898,7 +4122,27 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 3.0
+          "seconds": 3.7
+        },
+        "cdc050_no_failover_before_17": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC050:standbys=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.8
         }
       }
     },
@@ -2912,6 +4156,16 @@
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc050_no_failover_before_17": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_on_old_server": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -2946,7 +4200,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -2964,7 +4218,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -3029,7 +4283,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -3078,7 +4332,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -3111,7 +4365,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -3159,7 +4413,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -3209,7 +4463,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -3327,7 +4581,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.3,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
@@ -3398,7 +4652,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -3429,7 +4683,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -3446,7 +4700,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.8
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -3462,7 +4716,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4,
+          "seconds": 1.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -3486,7 +4740,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -3508,7 +4762,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4,
+          "seconds": 0.6,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -3531,7 +4785,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.4,
+          "seconds": 0.6,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -3570,7 +4824,201 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
           "seconds": 0.5
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.6
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.7
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.7
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.7
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.6
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 1.0
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.6
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.7
         },
         "clean": {
           "status": "pass",
@@ -3588,7 +5036,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "clean_all_tables": {
           "status": "pass",
@@ -3607,6 +5055,24 @@
           "server_version": "17.12",
           "seconds": 0.4
         },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
         "cdc020_extended": {
           "status": "pass",
           "problems": [],
@@ -3623,7 +5089,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 1.6
+          "seconds": 1.4
         },
         "cdc020_lost": {
           "status": "pass",
@@ -3641,7 +5107,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 1.1
+          "seconds": 1.6
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -3660,6 +5126,279 @@
           "exit_code": 1,
           "server_version": "17.12",
           "seconds": 3.0
+        },
+        "cdc051_slot_without_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC051:cdc_slot=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC052:synchronized_standby_slots=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:idle_standby=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 3.8,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc053_logical_slot_named": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_other=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:cdc_other=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 3.7,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc053_missing_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:no_such_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 4.1,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC055:sync_replication_slots=fail",
+            "CDC059:cdc_slot=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC056:hot_standby_feedback=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 16.7
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 2,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:pgcdc_standby=fail",
+            "CDC057:primary_slot_name=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 16.8
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC058:primary_conninfo=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 16.8
+        },
+        "cdc059_slot_not_synced": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC059:cdc_slot=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 3.6
+        },
+        "cdc065_failover_not_requested": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "clean_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 13.7
         }
       }
     },
@@ -3667,6 +5406,16 @@
       "pg_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
       "server_version": "18.7 (Debian 18.7-1.pgdg13+5)",
       "results": {
+        "cdc050_no_failover_before_17": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc065_failover_on_old_server": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc001_managed_hints": {
           "status": "pass",
           "problems": [],
@@ -3697,7 +5446,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -3715,7 +5464,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -3764,7 +5513,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.9
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -3797,7 +5546,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -3813,7 +5562,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -3829,7 +5578,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -3862,7 +5611,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.2
+          "seconds": 0.3
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -3878,7 +5627,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 3.2
+          "seconds": 3.4
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -3910,7 +5659,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -3944,7 +5693,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -3992,7 +5741,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
@@ -4055,7 +5804,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.3,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
@@ -4078,7 +5827,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
@@ -4117,7 +5866,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -4149,7 +5898,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -4164,7 +5913,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.8
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -4180,7 +5929,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 1.4
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -4197,7 +5946,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -4213,7 +5962,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -4237,7 +5986,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
@@ -4259,7 +6008,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
@@ -4305,7 +6054,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -4321,7 +6070,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc045_generated_columns_pg18_none": {
           "status": "pass",
@@ -4354,6 +6103,200 @@
           "exit_code": 0,
           "server_version": "18.7",
           "seconds": 0.4
+        },
+        "cdc060_default_plugin_decoderbufs": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 6
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC060:plugin.name=warn",
+            "CDC062:plugin.name=info",
+            "CDC063:plugin.name=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.6
+        },
+        "cdc061_wrong_database": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC061:database.dbname=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.6
+        },
+        "cdc062_all_tables_not_superuser": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.7
+        },
+        "cdc062_disabled_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.7
+        },
+        "cdc062_filtered_not_owner": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC062:dbz_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.7
+        },
+        "cdc063_filtered_adds_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 5
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:dbz_pub=info",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.5
+        },
+        "cdc063_table_missing_from_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.orders=info",
+            "CDC063:public.orders=fail",
+            "CDC063:dbz_pub=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.6
+        },
+        "cdc064_slot_active": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 1.1
+        },
+        "cdc064_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC064:dbz_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.8
+        },
+        "cdc066_no_heartbeat": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC066:heartbeat.interval.ms=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.7
         },
         "clean": {
           "status": "pass",
@@ -4390,6 +6333,24 @@
           "server_version": "18.7",
           "seconds": 0.4
         },
+        "clean_debezium": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.7
+        },
         "cdc020_extended": {
           "status": "pass",
           "problems": [],
@@ -4406,7 +6367,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 1.7
+          "seconds": 1.3
         },
         "cdc020_lost": {
           "status": "pass",
@@ -4424,7 +6385,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 1.1
+          "seconds": 1.6
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -4442,7 +6403,280 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 2.6
+          "seconds": 4.9
+        },
+        "cdc051_slot_without_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC051:cdc_slot=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc052_no_synchronized_standby_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC052:synchronized_standby_slots=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc053_inactive_physical_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:idle_standby=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 3.7,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc053_logical_slot_named": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_other=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:cdc_other=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 3.7,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc053_missing_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:no_such_slot=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 3.9,
+          "consequences": [
+            {
+              "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+              "error": null,
+              "problem": "",
+              "value": "WalSenderMain,WaitForStandbyConfirmation"
+            }
+          ]
+        },
+        "cdc055_sync_replication_slots_off": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC055:sync_replication_slots=fail",
+            "CDC059:cdc_slot=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.5
+        },
+        "cdc056_hot_standby_feedback_off": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC056:hot_standby_feedback=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 16.8
+        },
+        "cdc057_primary_slot_name_empty": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 2,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC053:pgcdc_standby=fail",
+            "CDC057:primary_slot_name=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 16.9
+        },
+        "cdc058_conninfo_without_dbname": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC058:primary_conninfo=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 16.9
+        },
+        "cdc059_slot_not_synced": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC059:cdc_slot=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 3.5
+        },
+        "cdc065_failover_not_requested": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 1.0
+        },
+        "clean_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 13.5
         }
       }
     }
