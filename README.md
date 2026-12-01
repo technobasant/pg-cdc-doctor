@@ -37,8 +37,8 @@ The two outputs below are real runs against PostgreSQL 17.12 in Docker, from the
 `--publication cdc_pub --slot cdc_slot` while a consumer streams from the slot, exits 0:
 
 ```text
-pg-cdc-doctor 0.1.0.dev0: PostgreSQL 17.12
-target: postgres@127.0.0.1:49618/sc_clean
+pg-cdc-doctor 0.1.0: PostgreSQL 17.12
+target: postgres@127.0.0.1:57414/sc_clean
 scope:  tables of publication 'cdc_pub': 3 table(s)
 
 Server
@@ -49,7 +49,7 @@ Server
   ok    CDC004  max_slot_wal_keep_size  max_slot_wal_keep_size is bounded (5120 MB)
   ok    CDC005  wal_sender_timeout  wal_sender_timeout is positive
   ok    CDC008  pg_prepared_xacts  no prepared transactions
-  ok    CDC009  pg_stat_activity  no transaction open longer than 15 min
+  ok    CDC009  pg_stat_activity  no transaction with an ID open longer than 15 min
 
 Role
   ok    CDC006  postgres  role 'postgres' can replicate (superuser)
@@ -79,8 +79,8 @@ The second, run with `--publication p`, has a table without a primary key in a p
 publishes updates. The tool exits 1:
 
 ```text
-pg-cdc-doctor 0.1.0.dev0: PostgreSQL 17.12
-target: postgres@127.0.0.1:49618/sc_cdc030_no_pk_default
+pg-cdc-doctor 0.1.0: PostgreSQL 17.12
+target: postgres@127.0.0.1:57414/sc_cdc030_no_pk_default
 scope:  tables of publication 'p': 2 table(s)
 
 Server
@@ -91,7 +91,7 @@ Server
   ok    CDC004  max_slot_wal_keep_size  max_slot_wal_keep_size is bounded (5120 MB)
   ok    CDC005  wal_sender_timeout  wal_sender_timeout is positive
   ok    CDC008  pg_prepared_xacts  no prepared transactions
-  ok    CDC009  pg_stat_activity  no transaction open longer than 15 min
+  ok    CDC009  pg_stat_activity  no transaction with an ID open longer than 15 min
 
 Role
   ok    CDC006  postgres  role 'postgres' can replicate (superuser)
@@ -172,8 +172,8 @@ follows (the Server, Role, Replication slots and Tables sections of the same rep
 here):
 
 ```text
-pg-cdc-doctor 0.1.0.dev0: PostgreSQL 17.12
-target: postgres@127.0.0.1:50571/app
+pg-cdc-doctor 0.1.0: PostgreSQL 17.12
+target: postgres@127.0.0.1:57414/app
 scope:  tables captured by connector.json (Debezium schema and table filters): 2 table(s)
 
 (Server, Role, Replication slots and Tables sections omitted)
@@ -215,14 +215,14 @@ catalog in `src/pg_cdc_doctor/checks/catalog.py`.
 | CDC022 | Replication slots | slot retains more WAL than the limit | 13-18 |
 | CDC023 | Replication slots | named slot | 13-18 |
 | CDC030 | Tables | no primary key and replica identity DEFAULT | 13-18 |
-| CDC031 | Tables | replica identity NOTHING | 13-18 |
+| CDC031 | Tables | replica identity NOTHING, or USING INDEX with the index gone | 13-18 |
 | CDC032 | Tables | replica identity FULL | 13-18 |
 | CDC033 | Tables | TOASTed values omitted on UPDATE | 13-18 |
 | CDC034 | Tables | unlogged table | 13-18 |
 | CDC035 | Tables | partitioned table published by leaf partition | 13-18 |
 | CDC040 | Publication | publication does not exist | 13-18 |
 | CDC041 | Publication | publication does not publish an action | 13-18 |
-| CDC042 | Publication | column list omits a replica identity column | 15-18 |
+| CDC042 | Publication | column list does not cover the replica identity | 15-18 |
 | CDC043 | Publication | row filter uses a column outside the replica identity | 15-18 |
 | CDC044 | Publication | listed table is not in the publication | 13-18 |
 | CDC045 | Tables | generated columns | 13-18 (publish_generated_columns: 18) |
@@ -239,7 +239,7 @@ catalog in `src/pg_cdc_doctor/checks/catalog.py`.
 | CDC061 | Debezium config | database.dbname differs from the connected database | 13-18 |
 | CDC062 | Debezium config | publication prerequisites of publication.autocreate.mode are not met | 13-18 |
 | CDC063 | Debezium config | captured tables versus the publication | 13-18 |
-| CDC064 | Debezium config | the connector's slot exists with another plugin, or is in use | 13-18 |
+| CDC064 | Debezium config | the connector's slot exists with another plugin (fail), or is in use (warn) | 13-18 |
 | CDC065 | Debezium config | slot.failover does not match the server | 13-18 (failover slots: 17) |
 | CDC066 | Debezium config | no heartbeat | 13-18 |
 
@@ -304,14 +304,14 @@ a primary and a streaming standby (`pg_basebackup -R`) in Docker.
 
 | PostgreSQL | Server | Pass | Fail | Error | n/a |
 |---|---|---|---|---|---|
-| 13 | 13.23 | 50 | 0 | 0 | 18 |
-| 14 | 14.24 | 50 | 0 | 0 | 18 |
-| 15 | 15.19 | 54 | 0 | 0 | 14 |
-| 16 | 16.15 | 54 | 0 | 0 | 14 |
-| 17 | 17.12 | 64 | 0 | 0 | 4 |
-| 18 | 18.7 | 66 | 0 | 0 | 2 |
+| 13 | 13.23 | 55 | 0 | 0 | 23 |
+| 14 | 14.24 | 55 | 0 | 0 | 23 |
+| 15 | 15.19 | 60 | 0 | 0 | 18 |
+| 16 | 16.15 | 60 | 0 | 0 | 18 |
+| 17 | 17.12 | 71 | 0 | 0 | 7 |
+| 18 | 18.7 | 75 | 0 | 0 | 3 |
 
-Each version ran 68 scenarios; the counts are scenarios, not checks.
+Each version ran 78 scenarios; the counts are scenarios, not checks.
 
 `n/a` means the scenario does not apply to that version: column lists and row filters exist from
 15, failover slots from 17, and CDC050 is about servers older than 17. Four scenarios (`clean`,

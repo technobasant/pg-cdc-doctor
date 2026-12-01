@@ -16,6 +16,16 @@
           "counts": null,
           "problems": []
         },
+        "cdc042_full_identity_column_list_all": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc043_row_filter_on_identity_ok": {
           "status": "n/a",
           "counts": null,
@@ -32,6 +42,16 @@
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -91,6 +111,11 @@
           "counts": null,
           "problems": []
         },
+        "cdc065_slot_exists_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "clean_failover": {
           "status": "n/a",
           "counts": null,
@@ -110,7 +135,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc001_wal_level_replica": {
           "status": "pass",
@@ -144,7 +169,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -161,7 +186,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -177,7 +202,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.8
+          "seconds": 0.7
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -193,7 +218,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.9
+          "seconds": 0.3
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -209,7 +234,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -226,7 +251,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -258,7 +283,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -275,7 +300,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -291,7 +316,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -307,7 +332,50 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 3.3
+          "seconds": 6.3,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.0
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 3.3,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -323,6 +391,38 @@
           "exit_code": 0,
           "server_version": "13.23",
           "seconds": 1.3
+        },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 3.3
+        },
+        "cdc010_end_of_life_version_wording": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3
         },
         "cdc021_inactive_slot": {
           "status": "pass",
@@ -357,7 +457,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -389,7 +489,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -421,12 +521,38 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -446,27 +572,62 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -484,12 +645,13 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.5,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -507,12 +669,13 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3,
+          "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -531,7 +694,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -546,7 +709,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -562,7 +725,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -578,7 +741,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.3
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -593,7 +756,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 1.2
+          "seconds": 0.4
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -609,7 +772,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.9
+          "seconds": 0.3
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -626,7 +789,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc044_table_not_in_publication": {
           "status": "pass",
@@ -642,7 +805,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -658,7 +821,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc060_default_plugin_decoderbufs": {
           "status": "pass",
@@ -679,7 +842,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc061_wrong_database": {
           "status": "pass",
@@ -717,7 +880,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc062_disabled_publication_missing": {
           "status": "pass",
@@ -737,7 +900,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -756,7 +919,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -775,7 +938,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc063_table_missing_from_publication": {
           "status": "pass",
@@ -794,14 +957,14 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 0.8
+          "seconds": 0.6
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -809,11 +972,11 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc064_slot_wrong_plugin": {
           "status": "pass",
@@ -871,7 +1034,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "clean": {
           "status": "pass",
@@ -889,7 +1052,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.9
+          "seconds": 0.7
         },
         "clean_all_tables": {
           "status": "pass",
@@ -906,7 +1069,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "clean_debezium": {
           "status": "pass",
@@ -924,7 +1087,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc020_extended": {
           "status": "pass",
@@ -942,7 +1105,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 1.4
+          "seconds": 1.7
         },
         "cdc020_lost": {
           "status": "pass",
@@ -960,7 +1123,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 1.7
+          "seconds": 1.2
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -978,7 +1141,7 @@
           ],
           "exit_code": 1,
           "server_version": "13.23",
-          "seconds": 3.0
+          "seconds": 3.3
         },
         "cdc050_no_failover_before_17": {
           "status": "pass",
@@ -998,7 +1161,7 @@
           ],
           "exit_code": 0,
           "server_version": "13.23",
-          "seconds": 0.5
+          "seconds": 0.4
         }
       }
     },
@@ -1016,6 +1179,16 @@
           "counts": null,
           "problems": []
         },
+        "cdc042_full_identity_column_list_all": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc043_row_filter_on_identity_ok": {
           "status": "n/a",
           "counts": null,
@@ -1032,6 +1205,16 @@
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -1091,6 +1274,11 @@
           "counts": null,
           "problems": []
         },
+        "cdc065_slot_exists_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "clean_failover": {
           "status": "n/a",
           "counts": null,
@@ -1126,7 +1314,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -1144,7 +1332,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -1161,7 +1349,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -1177,7 +1365,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -1193,7 +1381,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -1209,7 +1397,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -1226,7 +1414,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -1242,7 +1430,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -1258,7 +1446,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.3
+          "seconds": 0.5
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -1291,7 +1479,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -1307,7 +1495,50 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 3.3
+          "seconds": 6.3,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.0
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 3.3,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.01
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -1322,7 +1553,39 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 1.4
+          "seconds": 1.3
+        },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 3.4
+        },
+        "cdc010_end_of_life_version_wording": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
         },
         "cdc021_inactive_slot": {
           "status": "pass",
@@ -1339,7 +1602,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -1373,7 +1636,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -1426,7 +1689,33 @@
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -1446,27 +1735,62 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.5,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.5,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -1489,7 +1813,8 @@
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -1507,12 +1832,13 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -1546,7 +1872,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.9
+          "seconds": 0.4
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -1562,7 +1888,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 1.6
+          "seconds": 0.3
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -1578,7 +1904,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -1593,7 +1919,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -1609,7 +1935,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -1626,7 +1952,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc044_table_not_in_publication": {
           "status": "pass",
@@ -1698,7 +2024,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc062_all_tables_not_superuser": {
           "status": "pass",
@@ -1717,7 +2043,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "cdc062_disabled_publication_missing": {
           "status": "pass",
@@ -1737,7 +2063,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -1756,7 +2082,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.8
+          "seconds": 0.5
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -1775,7 +2101,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc063_table_missing_from_publication": {
           "status": "pass",
@@ -1794,14 +2120,14 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.7
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -1809,11 +2135,11 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 1.2
+          "seconds": 1.0
         },
         "cdc064_slot_wrong_plugin": {
           "status": "pass",
@@ -1833,7 +2159,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc065_failover_on_old_server": {
           "status": "pass",
@@ -1852,7 +2178,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.9
+          "seconds": 0.6
         },
         "cdc066_no_heartbeat": {
           "status": "pass",
@@ -1871,7 +2197,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "clean": {
           "status": "pass",
@@ -1889,7 +2215,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.8
+          "seconds": 0.7
         },
         "clean_all_tables": {
           "status": "pass",
@@ -1924,7 +2250,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc020_extended": {
           "status": "pass",
@@ -1942,7 +2268,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 1.2
+          "seconds": 1.4
         },
         "cdc020_lost": {
           "status": "pass",
@@ -1978,7 +2304,7 @@
           ],
           "exit_code": 1,
           "server_version": "14.24",
-          "seconds": 3.1
+          "seconds": 2.9
         },
         "cdc050_no_failover_before_17": {
           "status": "pass",
@@ -1998,7 +2324,7 @@
           ],
           "exit_code": 0,
           "server_version": "14.24",
-          "seconds": 0.5
+          "seconds": 0.3
         }
       }
     },
@@ -2006,12 +2332,27 @@
       "pg_version": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
       "server_version": "15.19 (Debian 15.19-1.pgdg13+2)",
       "results": {
+        "cdc010_end_of_life_version_wording": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc045_generated_columns_pg18_none": {
           "status": "n/a",
           "counts": null,
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -2071,6 +2412,11 @@
           "counts": null,
           "problems": []
         },
+        "cdc065_slot_exists_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "clean_failover": {
           "status": "n/a",
           "counts": null,
@@ -2090,7 +2436,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.1
         },
         "cdc001_wal_level_replica": {
           "status": "pass",
@@ -2106,7 +2452,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.4
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -2124,7 +2470,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -2141,7 +2487,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 0.8
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -2157,7 +2503,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 1.2
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -2173,7 +2519,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 0.6
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -2189,7 +2535,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 0.7
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -2206,7 +2552,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.7
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -2222,7 +2568,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.7
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -2238,7 +2584,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.6
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -2255,7 +2601,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.7
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -2271,7 +2617,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -2287,7 +2633,50 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 4.1
+          "seconds": 7.1,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.01
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 4.0,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.02
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -2304,6 +2693,23 @@
           "server_version": "15.19",
           "seconds": 2.1
         },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 4.0
+        },
         "cdc021_inactive_slot": {
           "status": "pass",
           "problems": [],
@@ -2319,7 +2725,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 1.2
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -2337,7 +2743,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.4
+          "seconds": 1.3
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -2353,7 +2759,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -2369,7 +2775,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -2401,12 +2807,38 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.7,
+          "seconds": 1.3,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.05
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.2,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.03
             }
           ]
         },
@@ -2426,27 +2858,62 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.0,
+          "seconds": 1.2,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.0,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.01
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -2464,12 +2931,13 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.8,
+          "seconds": 0.8,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             }
           ]
         },
@@ -2487,12 +2955,13 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 3.5,
+          "seconds": 0.9,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             }
           ]
         },
@@ -2511,7 +2980,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 0.9
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -2526,7 +2995,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 0.8
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -2542,7 +3011,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -2558,7 +3027,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.2
+          "seconds": 0.7
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -2573,7 +3042,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.3
+          "seconds": 0.8
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -2589,7 +3058,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.3
+          "seconds": 0.6
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -2622,12 +3091,13 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             }
           ]
         },
@@ -2646,12 +3116,75 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.7,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_all": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.7,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.01
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.8,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.01
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -2668,12 +3201,13 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0,
+          "seconds": 0.8,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             }
           ]
         },
@@ -2696,7 +3230,8 @@
             {
               "sql": "UPDATE t SET a = 2",
               "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             }
           ]
         },
@@ -2730,7 +3265,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 0.7
         },
         "cdc060_default_plugin_decoderbufs": {
           "status": "pass",
@@ -2751,7 +3286,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc061_wrong_database": {
           "status": "pass",
@@ -2770,7 +3305,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 0.8
         },
         "cdc062_all_tables_not_superuser": {
           "status": "pass",
@@ -2789,7 +3324,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.5
+          "seconds": 0.8
         },
         "cdc062_disabled_publication_missing": {
           "status": "pass",
@@ -2809,7 +3344,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 2.4
+          "seconds": 0.8
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -2828,7 +3363,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -2847,7 +3382,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "cdc063_table_missing_from_publication": {
           "status": "pass",
@@ -2866,14 +3401,14 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -2881,11 +3416,11 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.5
+          "seconds": 1.4
         },
         "cdc064_slot_wrong_plugin": {
           "status": "pass",
@@ -2905,7 +3440,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc065_failover_on_old_server": {
           "status": "pass",
@@ -2924,7 +3459,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc066_no_heartbeat": {
           "status": "pass",
@@ -2943,7 +3478,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 2.2
+          "seconds": 0.9
         },
         "clean": {
           "status": "pass",
@@ -2961,7 +3496,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 2.1
+          "seconds": 1.2
         },
         "clean_all_tables": {
           "status": "pass",
@@ -2978,7 +3513,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.8
+          "seconds": 0.7
         },
         "clean_debezium": {
           "status": "pass",
@@ -2996,7 +3531,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 1.4
+          "seconds": 0.9
         },
         "cdc020_extended": {
           "status": "pass",
@@ -3014,7 +3549,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 2.5
+          "seconds": 1.7
         },
         "cdc020_lost": {
           "status": "pass",
@@ -3032,7 +3567,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 2.2
+          "seconds": 1.7
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -3050,7 +3585,7 @@
           ],
           "exit_code": 1,
           "server_version": "15.19",
-          "seconds": 3.7
+          "seconds": 3.3
         },
         "cdc050_no_failover_before_17": {
           "status": "pass",
@@ -3070,7 +3605,7 @@
           ],
           "exit_code": 0,
           "server_version": "15.19",
-          "seconds": 0.8
+          "seconds": 0.6
         }
       }
     },
@@ -3078,12 +3613,27 @@
       "pg_version": "PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
       "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
       "results": {
+        "cdc010_end_of_life_version_wording": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc045_generated_columns_pg18_none": {
           "status": "n/a",
           "counts": null,
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -3143,6 +3693,11 @@
           "counts": null,
           "problems": []
         },
+        "cdc065_slot_exists_without_failover": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "clean_failover": {
           "status": "n/a",
           "counts": null,
@@ -3178,7 +3733,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 1.3
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -3196,7 +3751,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -3229,7 +3784,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 1.2
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -3245,7 +3800,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 0.7
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -3261,7 +3816,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.3
+          "seconds": 0.7
         },
         "cdc006_no_replication_role": {
           "status": "pass",
@@ -3278,7 +3833,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.7
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -3294,7 +3849,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 0.7
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -3310,7 +3865,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 0.6
         },
         "cdc007_no_select": {
           "status": "pass",
@@ -3327,7 +3882,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.7
         },
         "cdc008_prepared_xact": {
           "status": "pass",
@@ -3343,7 +3898,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -3359,7 +3914,50 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 4.1
+          "seconds": 7.1,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.01
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 4.0,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.03
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -3376,6 +3974,23 @@
           "server_version": "16.15",
           "seconds": 2.1
         },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 4.0
+        },
         "cdc021_inactive_slot": {
           "status": "pass",
           "problems": [],
@@ -3391,7 +4006,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.3
+          "seconds": 1.2
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -3409,7 +4024,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.4
+          "seconds": 1.3
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -3425,7 +4040,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -3441,7 +4056,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc023_slot_wrong_plugin": {
           "status": "pass",
@@ -3458,7 +4073,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.8
+          "seconds": 0.9
         },
         "cdc030_index_identity_ok": {
           "status": "pass",
@@ -3473,12 +4088,38 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.7,
+          "seconds": 1.4,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.05
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.2,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.03
             }
           ]
         },
@@ -3498,27 +4139,62 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.6,
+          "seconds": 1.1,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.0,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.02
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -3536,12 +4212,13 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 2.8,
+          "seconds": 0.8,
           "consequences": [
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             }
           ]
         },
@@ -3559,12 +4236,13 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 2.1,
+          "seconds": 0.9,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             }
           ]
         },
@@ -3583,7 +4261,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 0.9
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -3598,7 +4276,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 0.8
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -3630,7 +4308,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.3
+          "seconds": 0.7
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -3645,7 +4323,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.2
+          "seconds": 0.8
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -3661,7 +4339,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.3
+          "seconds": 0.6
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -3678,7 +4356,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.1
+          "seconds": 1.0
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -3694,12 +4372,13 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
             }
           ]
         },
@@ -3718,12 +4397,75 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.6,
+          "seconds": 0.7,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.01
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_all": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.7,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.01
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.8,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.01
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -3740,12 +4482,13 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.9,
+          "seconds": 0.8,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             }
           ]
         },
@@ -3768,7 +4511,8 @@
             {
               "sql": "UPDATE t SET a = 2",
               "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.02
             }
           ]
         },
@@ -3802,7 +4546,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.7
         },
         "cdc060_default_plugin_decoderbufs": {
           "status": "pass",
@@ -3842,7 +4586,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc062_all_tables_not_superuser": {
           "status": "pass",
@@ -3861,7 +4605,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.7
+          "seconds": 0.8
         },
         "cdc062_disabled_publication_missing": {
           "status": "pass",
@@ -3881,7 +4625,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 2.3
+          "seconds": 0.8
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -3900,7 +4644,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -3919,7 +4663,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 1.0
         },
         "cdc063_table_missing_from_publication": {
           "status": "pass",
@@ -3938,14 +4682,14 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 0.9
+          "seconds": 1.1
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -3953,11 +4697,11 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.5
+          "seconds": 1.4
         },
         "cdc064_slot_wrong_plugin": {
           "status": "pass",
@@ -3977,7 +4721,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.9
         },
         "cdc065_failover_on_old_server": {
           "status": "pass",
@@ -3996,7 +4740,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "cdc066_no_heartbeat": {
           "status": "pass",
@@ -4015,7 +4759,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 2.1
+          "seconds": 0.9
         },
         "clean": {
           "status": "pass",
@@ -4033,7 +4777,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 2.1
+          "seconds": 1.2
         },
         "clean_all_tables": {
           "status": "pass",
@@ -4050,7 +4794,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.8
+          "seconds": 0.7
         },
         "clean_debezium": {
           "status": "pass",
@@ -4068,7 +4812,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 1.4
+          "seconds": 0.9
         },
         "cdc020_extended": {
           "status": "pass",
@@ -4086,7 +4830,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 2.5
+          "seconds": 1.7
         },
         "cdc020_lost": {
           "status": "pass",
@@ -4104,7 +4848,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 2.2
+          "seconds": 1.7
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -4122,7 +4866,7 @@
           ],
           "exit_code": 1,
           "server_version": "16.15",
-          "seconds": 3.7
+          "seconds": 3.3
         },
         "cdc050_no_failover_before_17": {
           "status": "pass",
@@ -4142,7 +4886,7 @@
           ],
           "exit_code": 0,
           "server_version": "16.15",
-          "seconds": 0.8
+          "seconds": 0.6
         }
       }
     },
@@ -4150,12 +4894,27 @@
       "pg_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
       "server_version": "17.12 (Debian 17.12-1.pgdg13+1)",
       "results": {
+        "cdc010_end_of_life_version_wording": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc045_generated_columns_pg18_none": {
           "status": "n/a",
           "counts": null,
           "problems": []
         },
         "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
           "status": "n/a",
           "counts": null,
           "problems": []
@@ -4200,7 +4959,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -4235,7 +4994,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc003_no_free_wal_senders": {
           "status": "pass",
@@ -4365,7 +5124,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc009_long_xact": {
           "status": "pass",
@@ -4381,7 +5140,50 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 3.3
+          "seconds": 6.4,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.0
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 3.3,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.01
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -4398,6 +5200,23 @@
           "server_version": "17.12",
           "seconds": 1.3
         },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 3.3
+        },
         "cdc021_inactive_slot": {
           "status": "pass",
           "problems": [],
@@ -4413,7 +5232,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -4431,7 +5250,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc023_slot_missing": {
           "status": "pass",
@@ -4447,7 +5266,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -4480,7 +5299,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc030_index_identity_ok": {
           "status": "pass",
@@ -4500,7 +5319,33 @@
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.5,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4525,22 +5370,57 @@
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4563,7 +5443,8 @@
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4581,12 +5462,13 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4605,7 +5487,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -4636,7 +5518,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -4667,7 +5549,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -4683,7 +5565,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.5
+          "seconds": 0.3
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -4700,7 +5582,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.8
+          "seconds": 0.4
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -4716,12 +5598,13 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 1.5,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4740,12 +5623,75 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_all": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
           "seconds": 0.5,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4762,12 +5708,13 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.6,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4785,12 +5732,13 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.6,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
               "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -4824,7 +5772,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc060_default_plugin_decoderbufs": {
           "status": "pass",
@@ -4864,7 +5812,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc062_all_tables_not_superuser": {
           "status": "pass",
@@ -4903,7 +5851,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -4922,7 +5870,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -4941,7 +5889,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc063_table_missing_from_publication": {
           "status": "pass",
@@ -4960,14 +5908,14 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.6
+          "seconds": 0.8
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -4975,9 +5923,9 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "17.12",
           "seconds": 1.0
         },
@@ -4999,7 +5947,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc066_no_heartbeat": {
           "status": "pass",
@@ -5018,7 +5966,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "clean": {
           "status": "pass",
@@ -5036,7 +5984,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 1.0
+          "seconds": 0.8
         },
         "clean_all_tables": {
           "status": "pass",
@@ -5053,7 +6001,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "clean_debezium": {
           "status": "pass",
@@ -5089,7 +6037,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 1.4
+          "seconds": 1.7
         },
         "cdc020_lost": {
           "status": "pass",
@@ -5107,7 +6055,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 1.6
+          "seconds": 1.2
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -5125,7 +6073,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 3.0
+          "seconds": 3.3
         },
         "cdc051_slot_without_failover": {
           "status": "pass",
@@ -5145,7 +6093,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc052_no_synchronized_standby_slots": {
           "status": "pass",
@@ -5165,7 +6113,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 0.3
+          "seconds": 0.2
         },
         "cdc053_inactive_physical_slot": {
           "status": "pass",
@@ -5189,7 +6137,8 @@
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -5222,7 +6171,8 @@
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -5249,12 +6199,13 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 4.1,
+          "seconds": 3.7,
           "consequences": [
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -5302,7 +6253,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 16.7
+          "seconds": 16.8
         },
         "cdc057_primary_slot_name_empty": {
           "status": "pass",
@@ -5322,7 +6273,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 16.8
+          "seconds": 16.9
         },
         "cdc058_conninfo_without_dbname": {
           "status": "pass",
@@ -5341,7 +6292,7 @@
           ],
           "exit_code": 1,
           "server_version": "17.12",
-          "seconds": 16.8
+          "seconds": 17.0
         },
         "cdc059_slot_not_synced": {
           "status": "pass",
@@ -5361,7 +6312,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 3.6
+          "seconds": 3.5
         },
         "cdc065_failover_not_requested": {
           "status": "pass",
@@ -5377,6 +6328,27 @@
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
             "CDC065:slot.failover=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "cdc065_slot_exists_without_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 3,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC051:dbz_slot=warn",
+            "CDC065:dbz_slot=warn"
           ],
           "exit_code": 0,
           "server_version": "17.12",
@@ -5398,7 +6370,7 @@
           ],
           "exit_code": 0,
           "server_version": "17.12",
-          "seconds": 13.7
+          "seconds": 13.6
         }
       }
     },
@@ -5406,6 +6378,11 @@
       "pg_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
       "server_version": "18.7 (Debian 18.7-1.pgdg13+5)",
       "results": {
+        "cdc010_end_of_life_version_wording": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
         "cdc050_no_failover_before_17": {
           "status": "n/a",
           "counts": null,
@@ -5430,7 +6407,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc001_wal_level_replica": {
           "status": "pass",
@@ -5446,7 +6423,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc002_no_free_slots": {
           "status": "pass",
@@ -5464,7 +6441,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc002_one_free_slot": {
           "status": "pass",
@@ -5497,7 +6474,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.8
+          "seconds": 1.1
         },
         "cdc004_unbounded_slot_wal": {
           "status": "pass",
@@ -5513,7 +6490,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.9
+          "seconds": 0.5
         },
         "cdc005_wal_sender_timeout_zero": {
           "status": "pass",
@@ -5546,7 +6523,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.6
         },
         "cdc006_rds_replication_member": {
           "status": "pass",
@@ -5562,7 +6539,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc006_replication_attribute": {
           "status": "pass",
@@ -5627,7 +6604,50 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 3.4
+          "seconds": 6.3,
+          "consequences": [
+            {
+              "sql": "SET statement_timeout = '3s'",
+              "error": null,
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": "canceling statement due to statement timeout",
+              "problem": "",
+              "seconds": 3.0
+            }
+          ]
+        },
+        "cdc009_read_only_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 3.3,
+          "consequences": [
+            {
+              "sql": "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND backend_xid IS NULL AND xact_start < now() - interval '2 seconds'",
+              "error": null,
+              "problem": "",
+              "value": "1"
+            },
+            {
+              "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+              "error": null,
+              "problem": "",
+              "seconds": 0.01
+            }
+          ]
         },
         "cdc009_short_xact_not_flagged": {
           "status": "pass",
@@ -5642,7 +6662,24 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 1.4
+          "seconds": 1.3
+        },
+        "cdc009_xact_visible_without_stats_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 3.3
         },
         "cdc021_inactive_slot": {
           "status": "pass",
@@ -5659,7 +6696,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.6
         },
         "cdc022_retained_wal_over_limit": {
           "status": "pass",
@@ -5693,7 +6730,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "cdc023_slot_pgoutput_ok": {
           "status": "pass",
@@ -5741,12 +6778,38 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "UPDATE ix SET v = 1",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc030_mixed_case_table_fix_is_quoted": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.Orders=fail",
+            "CDC033:public.Orders=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE \"Orders\" SET v = 'x'",
+              "error": "cannot update table \"Orders\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -5766,27 +6829,62 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "INSERT INTO no_pk VALUES (2, 'b')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
               "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "DELETE FROM no_pk WHERE id = 1",
               "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "UPDATE with_pk SET v = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc031_replica_identity_index_dropped": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.idx_t=fail",
+            "CDC033:public.idx_t=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE idx_t SET v = 'x'",
+              "error": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM idx_t",
+              "error": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -5809,7 +6907,8 @@
             {
               "sql": "UPDATE nothing_t SET v = 'x'",
               "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -5827,12 +6926,13 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.5,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE full_t SET v = 'z'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -5851,7 +6951,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.3
+          "seconds": 0.4
         },
         "cdc034_temp_table_excluded": {
           "status": "pass",
@@ -5866,7 +6966,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc034_unlogged_table": {
           "status": "pass",
@@ -5882,7 +6982,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc035_partitioned_not_via_root": {
           "status": "pass",
@@ -5898,7 +6998,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc035_via_root_ok": {
           "status": "pass",
@@ -5913,7 +7013,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.8
+          "seconds": 0.3
         },
         "cdc040_publication_missing": {
           "status": "pass",
@@ -5929,7 +7029,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 1.4
+          "seconds": 0.4
         },
         "cdc041_missing_actions": {
           "status": "pass",
@@ -5946,7 +7046,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.4
         },
         "cdc042_column_list_ok": {
           "status": "pass",
@@ -5962,12 +7062,13 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.5,
+          "seconds": 0.4,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -5991,7 +7092,70 @@
             {
               "sql": "UPDATE t SET a = 'x'",
               "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_all": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            }
+          ]
+        },
+        "cdc042_full_identity_column_list_subset": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.5,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
+            },
+            {
+              "sql": "DELETE FROM t",
+              "error": "cannot delete from table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -6008,12 +7172,13 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.5,
+          "seconds": 0.3,
           "consequences": [
             {
               "sql": "UPDATE t SET a = 2",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -6036,7 +7201,8 @@
             {
               "sql": "UPDATE t SET a = 2",
               "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             }
           ]
         },
@@ -6054,7 +7220,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc045_generated_columns": {
           "status": "pass",
@@ -6086,7 +7252,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc045_generated_columns_pg18_stored": {
           "status": "pass",
@@ -6103,6 +7269,54 @@
           "exit_code": 0,
           "server_version": "18.7",
           "seconds": 0.4
+        },
+        "cdc045_pg18_column_list_names_stored_column": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "SELECT attnames::text FROM pg_publication_tables WHERE pubname = 'p'",
+              "error": null,
+              "problem": "",
+              "value": "{id,a,b}"
+            }
+          ]
+        },
+        "cdc045_pg18_column_list_omits_stored_column": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "SELECT attnames::text FROM pg_publication_tables WHERE pubname = 'p'",
+              "error": null,
+              "problem": "",
+              "value": "{id,a}"
+            }
+          ]
         },
         "cdc060_default_plugin_decoderbufs": {
           "status": "pass",
@@ -6123,7 +7337,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.6
+          "seconds": 0.4
         },
         "cdc061_wrong_database": {
           "status": "pass",
@@ -6142,7 +7356,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc062_all_tables_not_superuser": {
           "status": "pass",
@@ -6161,7 +7375,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.7
+          "seconds": 0.6
         },
         "cdc062_disabled_publication_missing": {
           "status": "pass",
@@ -6181,7 +7395,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.7
+          "seconds": 0.8
         },
         "cdc062_filtered_not_owner": {
           "status": "pass",
@@ -6200,7 +7414,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.7
+          "seconds": 0.4
         },
         "cdc063_filtered_adds_table": {
           "status": "pass",
@@ -6238,14 +7452,14 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.6
+          "seconds": 0.5
         },
         "cdc064_slot_active": {
           "status": "pass",
           "problems": [],
           "counts": {
-            "fail": 1,
-            "warn": 0,
+            "fail": 0,
+            "warn": 1,
             "info": 4
           },
           "findings": [
@@ -6253,11 +7467,11 @@
             "CDC033:public.customers=info",
             "CDC033:public.order_items=info",
             "CDC033:public.orders=info",
-            "CDC064:dbz_slot=fail"
+            "CDC064:dbz_slot=warn"
           ],
-          "exit_code": 1,
+          "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 1.1
+          "seconds": 0.8
         },
         "cdc064_slot_wrong_plugin": {
           "status": "pass",
@@ -6277,7 +7491,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.8
+          "seconds": 0.6
         },
         "cdc066_no_heartbeat": {
           "status": "pass",
@@ -6296,7 +7510,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "clean": {
           "status": "pass",
@@ -6314,7 +7528,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.9
+          "seconds": 0.8
         },
         "clean_all_tables": {
           "status": "pass",
@@ -6331,7 +7545,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.5
         },
         "clean_debezium": {
           "status": "pass",
@@ -6349,7 +7563,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.7
+          "seconds": 0.5
         },
         "cdc020_extended": {
           "status": "pass",
@@ -6367,7 +7581,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 1.3
+          "seconds": 1.5
         },
         "cdc020_lost": {
           "status": "pass",
@@ -6385,7 +7599,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 1.6
+          "seconds": 1.7
         },
         "cdc020_unreserved": {
           "status": "pass",
@@ -6403,7 +7617,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 4.9
+          "seconds": 2.8
         },
         "cdc051_slot_without_failover": {
           "status": "pass",
@@ -6423,7 +7637,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc052_no_synchronized_standby_slots": {
           "status": "pass",
@@ -6443,7 +7657,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 0.4
+          "seconds": 0.3
         },
         "cdc053_inactive_physical_slot": {
           "status": "pass",
@@ -6462,12 +7676,13 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 3.7,
+          "seconds": 3.6,
           "consequences": [
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -6500,7 +7715,8 @@
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -6527,12 +7743,13 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 3.9,
+          "seconds": 3.7,
           "consequences": [
             {
               "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')",
               "error": null,
-              "problem": ""
+              "problem": "",
+              "seconds": 0.0
             },
             {
               "sql": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
@@ -6561,7 +7778,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 0.5
+          "seconds": 0.3
         },
         "cdc056_hot_standby_feedback_off": {
           "status": "pass",
@@ -6580,7 +7797,7 @@
           ],
           "exit_code": 1,
           "server_version": "18.7",
-          "seconds": 16.8
+          "seconds": 16.7
         },
         "cdc057_primary_slot_name_empty": {
           "status": "pass",
@@ -6658,7 +7875,28 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 1.0
+          "seconds": 0.4
+        },
+        "cdc065_slot_exists_without_failover": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 3,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:dbz_slot=warn",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info",
+            "CDC051:dbz_slot=warn",
+            "CDC065:dbz_slot=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
         },
         "clean_failover": {
           "status": "pass",
@@ -6676,7 +7914,7 @@
           ],
           "exit_code": 0,
           "server_version": "18.7",
-          "seconds": 13.5
+          "seconds": 13.9
         }
       }
     }

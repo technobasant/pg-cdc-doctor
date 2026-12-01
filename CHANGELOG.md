@@ -32,12 +32,25 @@ First release.
     Property names and defaults are those of the Debezium 3.7 documentation. The connector file
     decides tables, publication and slot; `--tables` cannot be combined with it.
 - Read-only enforcement in two layers (`default_transaction_read_only = on`, and a statement guard
-  that accepts one `SELECT` or `SHOW` and refuses state-changing functions), with tests. The
+  that accepts one `SELECT` or `SHOW`, only calls functions on an allowlist, refuses a deny-list of
+  state-changing functions and refuses constructs that could hide a call), with tests. The
   measured gap is recorded as a test: a read-only session still allows
   `SELECT pg_create_logical_replication_slot(...)` and `ALTER SYSTEM` on PostgreSQL 13 to 18.
+- Findings measured on real servers, each with a scenario: CDC009 counts only transactions that
+  have been assigned a transaction ID (a read-only `BEGIN; SELECT 1` does not delay slot creation);
+  CDC031 also covers `REPLICA IDENTITY USING INDEX` after the index was dropped, which behaves like
+  `NOTHING`; CDC042 also covers any column list on a `REPLICA IDENTITY FULL` table, which fails on
+  15 to 18 even when the list names every column; CDC045 reads column lists on 18; CDC064 reports an
+  active slot as a warning, because it is expected when the connector in the file is the one
+  running; CDC051 and CDC065 name `ALTER_REPLICATION_SLOT ... ( FAILOVER true )` (PostgreSQL 17
+  and later, measured on 17 and 18: `failover` becomes true, `restart_lsn` and
+  `confirmed_flush_lsn` stay) before recreating the slot; CDC021 skips slots synchronized to a
+  standby; CDC010 says PostgreSQL 13 and 14 are past community end of life.
+- Names in the fix SQL (schema, table, role, publication) are quoted, so a mixed-case table or a
+  role like `app@corp` gives a statement that can be pasted into psql.
 - Passwords are never printed. `--dsn` and `--standby-dsn` values are masked in errors, and
   `database.password` and any Debezium key containing `password` or `secret` are redacted.
-- A scenario corpus (68 scenarios in `tests/scenarios/`) and a Docker harness that run every
+- A scenario corpus (78 scenarios in `tests/scenarios/`) and a Docker harness that run every
   scenario on PostgreSQL 13, 14, 15, 16, 17 and 18, including a primary with a streaming standby for
   the failover checks. Results are in `results/matrix.md` and `results/matrix.json`
   (`scripts/matrix.py`).
@@ -52,3 +65,7 @@ First release.
 - No run against a managed service; managed-service detection is simulated in the scenarios.
 - CDC050 rests on the PostgreSQL 17 release notes.
 - Debezium table filters use Python's `re`, an approximation of Java regular expressions.
+- The `ALTER SUBSCRIPTION ... SET (failover = true)` alternative named in CDC051 rests on the
+  PostgreSQL documentation and was not run; `ALTER_REPLICATION_SLOT` was run on 17 and 18.
+- Identifier quoting follows `quote_ident()` for plain names, and quotes a longer keyword list
+  than the server needs, which is harmless.
