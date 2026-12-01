@@ -460,7 +460,8 @@ def _cdc025(ctx: Context, slots: list[dict[str, Any]]) -> list[Finding]:
                 "CDC025",
                 "ok",
                 f"{seen} slots",
-                f"slot xmin and catalog_xmin are at most {worst:,} transactions old "
+                f"slot xmin and catalog_xmin are at most {worst:,} "
+                f"{'transaction' if worst == 1 else 'transactions'} old "
                 f"(autovacuum_freeze_max_age is {warn_age:,})",
             )
         )

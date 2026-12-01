@@ -186,16 +186,9 @@ def readme_rows() -> list[str]:
     return re.findall(r"^\| (CDC\d{3}) \|", readme, re.MULTILINE)
 
 
-def test_readme_lists_every_released_check_once():
-    # The README is rewritten when 0.2 is released; until then it describes the 0.1 checks.
-    readme = (ROOT / "README.md").read_text()
-    assert sorted(readme_rows()) == sorted(RELEASED_0_1), "the README table and 0.1 differ"
-    assert f"{len(RELEASED_0_1)} checks" in readme
-
-
-@pytest.mark.xfail(reason="the README table is rewritten at the 0.2 release", strict=False)
 def test_readme_lists_every_check_at_release():
     assert sorted(readme_rows()) == sorted(CHECKS)
+    assert f"{len(CHECKS)} checks" in (ROOT / "README.md").read_text()
 
 
 def test_every_id_used_in_code_is_in_the_catalogue():

@@ -1,11 +1,15 @@
 # pg-cdc-doctor
 
 pg-cdc-doctor connects to a PostgreSQL database with a read-only session and lists what will stop
-a logical-replication CDC consumer (Debezium or any pgoutput client) from starting or keeping up:
-server settings, the connecting role, replication slots, tables without a usable replica identity,
-publication definitions, failover and standby settings (PostgreSQL 17 and later), and a Debezium
-connector configuration compared with the database. Every finding has a stable ID (CDC001 to
-CDC066), a severity, an explanation and a fix. It runs on PostgreSQL 13 to 19.
+a logical-replication CDC consumer (Debezium, native logical replication, or a managed CDC
+service) from starting or keeping up, and what is going wrong while it runs. It reads server
+settings, the connecting role, replication slots and their runtime health, tables without a usable
+replica identity, publication definitions, failover and standby settings (PostgreSQL 17 and
+later), the subscriber of a native logical replication setup, a Debezium connector configuration
+compared with the database, and the state of the connector on a Kafka Connect cluster. A consumer
+profile judges the findings by the rules the consumer's own documentation states. Every finding
+has a stable ID (CDC001 to CDC083), a severity, an explanation and a fix, and the tool can write
+the SQL behind the findings to a file for review. It runs on PostgreSQL 13 to 19.
 
 ## Install
 
@@ -17,6 +21,13 @@ or run it without installing:
 
 ```sh
 uvx pg-cdc-doctor check --help
+```
+
+To pin a version, which is what a scheduled job or a CI run should do:
+
+```sh
+pip install pg-cdc-doctor==0.2.0
+uvx pg-cdc-doctor@0.2.0 check --help
 ```
 
 Python 3.10 or later. The only dependency is psycopg 3.
@@ -32,13 +43,14 @@ pg-cdc-doctor check --dsn "postgresql://user@host:5432/app" --publication cdc_pu
 Without `--dsn` the libpq environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, ...) are used.
 The password is never printed; a DSN that appears in an error message is masked.
 
-The two outputs below are real runs against PostgreSQL 17.12 in Docker, from the scenario databases
-`clean` and `cdc030_no_pk_default` (see [The evidence](#the-evidence)). The first, run with
-`--publication cdc_pub --slot cdc_slot` while a consumer streams from the slot, exits 0:
+The two outputs below are real runs of 0.2.0 against PostgreSQL 17.12 in Docker, from the
+scenario databases `clean` and `cdc030_no_pk_default` (see [The evidence](#the-evidence)). The
+first, run with `--publication cdc_pub --slot cdc_slot` while a consumer streams from the slot,
+exits 0:
 
 ```text
-pg-cdc-doctor 0.1.0: PostgreSQL 17.12
-target: postgres@127.0.0.1:57414/sc_clean
+pg-cdc-doctor 0.2.0: PostgreSQL 17.12
+target: postgres@127.0.0.1:50690/sc_clean
 scope:  tables of publication 'cdc_pub': 3 table(s)
 
 Server
@@ -59,6 +71,12 @@ Replication slots
   ok    CDC020  1 slots  1 logical slot(s), none inactive, lost or over the retention limit
   ok    CDC023  cdc_slot  slot 'cdc_slot' exists and uses pgoutput
 
+Runtime health
+  INFO  CDC027  max_slot_wal_keep_size  max_slot_wal_keep_size retains about 92.4 h of WAL
+  ok    CDC024  1 slots  1 logical slot(s), none invalidated or conflicting
+  ok    CDC025  1 slots  slot xmin and catalog_xmin are at most 1 transaction old (autovacuum_freeze_max_age is 200,000,000)
+  ok    CDC026  1 slots  no decoded data spilled to disk (168 B decoded in total)
+
 Tables
   INFO  CDC033  public.customers  unchanged TOASTed values arrive without their value on UPDATE
         fix: If consumers need the value on every update: ALTER TABLE public.customers REPLICA
@@ -69,25 +87,28 @@ Tables
   INFO  CDC033  public.orders  unchanged TOASTed values arrive without their value on UPDATE
         fix: If consumers need the value on every update: ALTER TABLE public.orders REPLICA IDENTITY
               FULL, or merge with the previous state downstream.
+  INFO  CDC038  scope  Initial snapshot: about 32.0 KB across 3 tables
+        fix: Plan the snapshot window and the slot's WAL budget for this volume.
+              max_slot_wal_keep_size is 5120 MB here.
   ok    CDC030  3 tables  every captured table has a usable replica identity
   ok    CDC034  3 tables  no unlogged table in scope
 
-summary: 0 fail, 0 warn, 4 info
+summary: 0 fail, 0 warn, 6 info
 ```
 
 The second, run with `--publication p`, has a table without a primary key in a publication that
 publishes updates. The tool exits 1:
 
 ```text
-pg-cdc-doctor 0.1.0: PostgreSQL 17.12
-target: postgres@127.0.0.1:57414/sc_cdc030_no_pk_default
+pg-cdc-doctor 0.2.0: PostgreSQL 17.12
+target: postgres@127.0.0.1:50715/sc_cdc030_no_pk_default
 scope:  tables of publication 'p': 2 table(s)
 
 Server
   INFO  CDC010  server_version  PostgreSQL 17.12
   ok    CDC001  wal_level  wal_level is logical
-  ok    CDC002  max_replication_slots  9 free replication slots (1 of 10 in use)
-  ok    CDC003  max_wal_senders  9 free WAL senders (1 of 10 in use)
+  ok    CDC002  max_replication_slots  10 free replication slots (0 of 10 in use)
+  ok    CDC003  max_wal_senders  10 free WAL senders (0 of 10 in use)
   ok    CDC004  max_slot_wal_keep_size  max_slot_wal_keep_size is bounded (5120 MB)
   ok    CDC005  wal_sender_timeout  wal_sender_timeout is positive
   ok    CDC008  pg_prepared_xacts  no prepared transactions
@@ -98,7 +119,10 @@ Role
   ok    CDC007  2 tables  role 'postgres' can SELECT from every captured table
 
 Replication slots
-  ok    CDC020  1 slots  1 logical slot(s), none inactive, lost or over the retention limit
+  ok    CDC020  0 slots  0 logical slot(s), none inactive, lost or over the retention limit
+
+Runtime health
+  INFO  CDC027  max_slot_wal_keep_size  max_slot_wal_keep_size retains about 92.8 h of WAL
 
 Tables
   FAIL  CDC030  public.no_pk  no primary key and replica identity DEFAULT: UPDATE and DELETE will fail once published
@@ -110,13 +134,18 @@ Tables
   INFO  CDC033  public.with_pk  unchanged TOASTed values arrive without their value on UPDATE
         fix: If consumers need the value on every update: ALTER TABLE public.with_pk REPLICA
               IDENTITY FULL, or merge with the previous state downstream.
+  INFO  CDC038  scope  Initial snapshot: about 24.0 KB across 2 tables
+        fix: Plan the snapshot window and the slot's WAL budget for this volume.
+              max_slot_wal_keep_size is 5120 MB here.
   ok    CDC034  2 tables  no unlogged table in scope
 
-summary: 1 fail, 0 warn, 3 info
+summary: 1 fail, 0 warn, 5 info
 ```
 
 `-v` adds the detail of each finding. Findings with severity `ok` are shown so a clean report shows
-what was checked.
+what was checked. Further headings (Managed service, Consumer fit, Debezium config, Kafka Connect,
+Native logical replication) appear when the run detects a service or is given `--consumer`,
+`--debezium`, `--connect-url` or `--target-dsn`; see [What it checks](#what-it-checks).
 
 ### With a standby
 
@@ -168,15 +197,15 @@ With this file, whose passwords are placeholders:
 ```
 
 against a database where `public.orders` is not in the publication, the Debezium section reads as
-follows (the Server, Role, Replication slots and Tables sections of the same report are left out
-here):
+follows (the Server, Role, Replication slots, Runtime health and Tables sections of the same
+report are left out here):
 
 ```text
-pg-cdc-doctor 0.1.0: PostgreSQL 17.12
+pg-cdc-doctor 0.2.0: PostgreSQL 17.12
 target: postgres@127.0.0.1:57414/app
 scope:  tables captured by connector.json (Debezium schema and table filters): 2 table(s)
 
-(Server, Role, Replication slots and Tables sections omitted)
+(Server, Role, Replication slots, Runtime health and Tables sections omitted)
 
 Debezium config
   FAIL  CDC063  public.orders  public.orders matches the connector filters but is not in publication 'dbz_pub'
@@ -189,62 +218,312 @@ Debezium config
   ok    CDC065  slot.failover  slot.failover is not set and no standby exists
   ok    CDC066  heartbeat.interval.ms  heartbeat every 10000 ms
 
-summary: 1 fail, 0 warn, 4 info
+summary: 1 fail, 0 warn, 6 info
+```
+
+### With Kafka Connect
+
+```sh
+export PGCDC_CONNECT_USER=connect-reader      # only when the REST API needs basic authentication
+export PGCDC_CONNECT_PASSWORD='...'
+pg-cdc-doctor check --dsn "postgresql://user@host:5432/app" \
+                    --connect-url https://connect.internal.example:8083 \
+                    --connector app-connector
+```
+
+`--connect-url` reads the Kafka Connect REST API with GET requests only. The connector's live
+configuration goes through the Debezium checks CDC060 to CDC069 (when `--debezium` also gives a
+file, the file is used instead), and CDC080 to CDC083 add whether the cluster answers and the
+connector exists, whether the connector and its tasks are `RUNNING`, whether the slot is ahead of
+the connector's committed offset or gone, and whether a slot is shared by several connectors or
+read by none. `--connector NAME` picks one connector; without it, the PostgreSQL connectors on the
+cluster that point at the connected database are checked. `--connector` without `--connect-url`
+exits 2. The user and password come only from `PGCDC_CONNECT_USER` and `PGCDC_CONNECT_PASSWORD`; a
+URL that contains credentials is refused.
+
+### With a consumer profile
+
+```sh
+pg-cdc-doctor check --dsn "postgresql://user@host:5432/app" \
+                    --publication cdc_pub --slot cdc_slot --consumer confluent
+```
+
+`--consumer NAME` judges the findings by what that consumer's documentation says: the output
+plugin, the PostgreSQL versions it supports, the replica identity it accepts, whether it needs a
+primary key, how it treats TRUNCATE, `wal_sender_timeout`, worker settings and WAL retention. The
+profiles are `airbyte`, `clickpipes`, `confluent`, `datastream`, `debezium`, `dms`, `estuary`,
+`fivetran`, `generic` (the default, which applies no consumer rule), `lakeflow`, `materialize`,
+`native`, `openflow`, `redpanda`, `risingwave` and `striim`. Each rule and the vendor page it was
+read from are in [docs/profiles.md](docs/profiles.md).
+
+### On a managed service
+
+```sh
+pg-cdc-doctor check --dsn "postgresql://user@host:5432/app" --service rds
+```
+
+The tool looks for names that managed services document (a role, a setting, a function, an
+extension). It reports the service it finds (CDC011), the risks that service's documentation
+describes (CDC012) and a DSN that goes through a connection pooler (CDC013). Detection is
+best-effort. Crunchy Bridge, DigitalOcean and Timescale document no SQL marker, so they are never
+detected: name them with `--service`. `--service` takes `aiven`, `alloydb`, `aurora`, `azure`,
+`cloudsql`, `crunchy`, `digitalocean`, `neon`, `rds`, `supabase` or `timescale`, or `none`, which
+switches detection off. On a detected or named service, an `ALTER SYSTEM` statement in the
+`--fix-sql` file becomes a comment that names the setting to change on that service.
+
+### With native logical replication
+
+```sh
+pg-cdc-doctor check --dsn "postgresql://user@publisher/app" \
+                    --target-dsn "postgresql://user@subscriber/app" \
+                    --publication app_pub --slot app_sub
+```
+
+`--target-dsn` opens a second read-only connection, to the subscriber, and adds CDC070 to CDC075,
+CDC078 and CDC079: worker and origin capacity, published tables and columns on the subscriber, an
+index the apply worker can use for UPDATE and DELETE, sequences, subscription state and errors,
+the subscription's slot on the publisher, failover, and a cutover summary. The tool matches a
+subscription to the publisher by publication name and slot name (see [Limits](#limits)).
+
+### Writing the SQL for review
+
+```sh
+pg-cdc-doctor check --dsn "$DSN" --publication cdc_pub --fix-sql fix.sql
+```
+
+`--fix-sql FILE` writes the SQL behind the findings to `FILE` for a person to read and run. The
+tool never runs it. It refuses to overwrite an existing file (exit code 2, before it connects) and
+prints the path on stderr. With `--target-dsn`, the statements that belong on the subscriber go to
+a second file, `fix.target.sql` (the name with `.target` before the extension); that file must not
+exist either. See [docs/fix-sql.md](docs/fix-sql.md) for what the file contains and what it never
+contains.
+
+### Report formats and CI
+
+```sh
+pg-cdc-doctor check --dsn "$DSN" --format markdown --json-out report.json > report.md
+```
+
+`--format` is `text` (the default), `json`, `markdown` (for a GitHub job summary or a pull request
+comment) or `prometheus` (for the node_exporter textfile collector or a Pushgateway; see
+[docs/monitoring.md](docs/monitoring.md)). `--json-out FILE` also writes the JSON report to `FILE`,
+whatever `--format` is, and replaces an existing file. The exit code is the same in every format.
+
+A composite GitHub Action (`action.yml` at the repository root) runs one check, writes the Markdown
+report to the job summary and fails the step with the tool's exit code. Its inputs, a pull request
+comment example and a GitLab example are in [docs/ci.md](docs/ci.md).
+
+### Ignoring known findings
+
+```sh
+pg-cdc-doctor check --dsn "$DSN" --ignore CDC004 --ignore CDC033:public.audit_log
+```
+
+`--ignore ID[:SUBJECT]` drops findings before the summary and the exit code, and can be repeated.
+`CDC004` drops every finding of that check; `CDC033:public.audit_log` drops only the findings about
+that subject. An ID that is not a check exits 2. The report counts what was dropped: the text
+report says "N finding(s) ignored by --ignore" and the JSON report lists them under `ignored`.
+[docs/ci.md](docs/ci.md) shows how to baseline a first run.
+
+### Sampling the WAL rate
+
+```sh
+pg-cdc-doctor check --dsn "$DSN" --consumer debezium --sample 60
+```
+
+`--sample SECONDS` waits that long and reads the WAL position twice. The rate gives CDC027 its
+figure for how many hours of WAL the retention budget covers. Without it, the rate comes from
+`pg_stat_wal` on PostgreSQL 14 and later (an average since the statistics were last reset) and
+there is no rate on 13. The default is 0: a point-in-time check that does not wait.
+
+### Explaining a check
+
+```sh
+pg-cdc-doctor explain CDC082
+```
+
+prints the check's name, area, severity, versions, what it means, why it matters for CDC, the fix
+and the documentation link. It does not connect to a database. The first lines of the output:
+
+```text
+CDC082: the slot is ahead of the connector's committed offset, or gone
+area: connect
+severity: fail (gap, slot missing) / info
+versions: 13-19
+what: With --connect-url: the slot's confirmed_flush_lsn is ahead of the position the connector ...
 ```
 
 ## What it checks
 
-42 checks. The full text of each (what it means, why it matters for CDC, the fix, the versions,
-the documentation it rests on) is in [docs/checks.md](docs/checks.md), which is generated from the
-catalog in `src/pg_cdc_doctor/checks/catalog.py`.
+75 checks in twelve areas. The full text of each (what it means, why it matters for CDC, the fix,
+the versions, the documentation it rests on) is in [docs/checks.md](docs/checks.md), which is
+generated from the catalog in `src/pg_cdc_doctor/checks/catalog.py`. `fail` means the consumer will
+not start or the product's writes will break; `warn` is a risk to the consumer's health; `info` is
+something to know.
 
-| ID | Area | Finding | PostgreSQL |
+### Server
+
+Always run.
+
+| ID | Severity | Finding | PostgreSQL |
 |---|---|---|---|
-| CDC001 | Server | wal_level is not logical | 13-19 |
-| CDC002 | Server | no free replication slots | 13-19 |
-| CDC003 | Server | no free WAL sender processes | 13-19 |
-| CDC004 | Server | max_slot_wal_keep_size is unbounded | 13-19 |
-| CDC005 | Server | wal_sender_timeout is 0 | 13-19 |
-| CDC006 | Role | connecting role cannot replicate | 13-19 |
-| CDC007 | Role | role lacks SELECT on a captured table | 13-19 |
-| CDC008 | Server | prepared transactions exist | 13-19 |
-| CDC009 | Server | long-running transactions | 13-19 |
-| CDC010 | Server | server version | 13-19 |
-| CDC020 | Replication slots | slot WAL status | 13-19 |
-| CDC021 | Replication slots | inactive logical slot | 13-19 |
-| CDC022 | Replication slots | slot retains more WAL than the limit | 13-19 |
-| CDC023 | Replication slots | named slot | 13-19 |
-| CDC030 | Tables | no primary key and replica identity DEFAULT | 13-19 |
-| CDC031 | Tables | replica identity NOTHING, or USING INDEX with the index gone | 13-19 |
-| CDC032 | Tables | replica identity FULL | 13-19 |
-| CDC033 | Tables | TOASTed values omitted on UPDATE | 13-19 |
-| CDC034 | Tables | unlogged table | 13-19 |
-| CDC035 | Tables | partitioned table published by leaf partition | 13-19 |
-| CDC040 | Publication | publication does not exist | 13-19 |
-| CDC041 | Publication | publication does not publish an action | 13-19 |
-| CDC042 | Publication | column list does not cover the replica identity | 15-19 |
-| CDC043 | Publication | row filter uses a column outside the replica identity | 15-19 |
-| CDC044 | Publication | listed table is not in the publication | 13-19 |
-| CDC045 | Tables | generated columns | 13-19 (publish_generated_columns: 18) |
-| CDC050 | Failover and standby | logical slots are not carried to a standby before PostgreSQL 17 | 13-16 |
-| CDC051 | Failover and standby | logical slot is not failover-enabled but a standby exists | 17-19 |
-| CDC052 | Failover and standby | failover slots exist but synchronized_standby_slots is empty | 17-19 |
-| CDC053 | Failover and standby | synchronized_standby_slots names a slot that cannot confirm WAL | 17-19 |
-| CDC055 | Failover and standby | sync_replication_slots is off on the standby | 17-19 |
-| CDC056 | Failover and standby | hot_standby_feedback is off on the standby | 17-19 |
-| CDC057 | Failover and standby | primary_slot_name is empty on the standby | 17-19 |
-| CDC058 | Failover and standby | primary_conninfo has no dbname on the standby | 17-19 |
-| CDC059 | Failover and standby | failover slot is not ready to promote | 17-19 |
-| CDC060 | Debezium config | plugin.name is not pgoutput | 13-19 |
-| CDC061 | Debezium config | database.dbname differs from the connected database | 13-19 |
-| CDC062 | Debezium config | publication prerequisites of publication.autocreate.mode are not met | 13-19 |
-| CDC063 | Debezium config | captured tables versus the publication | 13-19 |
-| CDC064 | Debezium config | the connector's slot exists with another plugin (fail), or is in use (warn) | 13-19 |
-| CDC065 | Debezium config | slot.failover does not match the server | 13-19 (failover slots: 17) |
-| CDC066 | Debezium config | no heartbeat | 13-19 |
+| CDC001 | fail (warn on PostgreSQL 19 when wal_level is replica) | wal_level is not logical | 13-19 (19: replica is a warn) |
+| CDC002 | fail (0 free) / warn (1 free) | no free replication slots | 13-19 |
+| CDC003 | fail | no free WAL sender processes | 13-19 |
+| CDC004 | warn | max_slot_wal_keep_size is unbounded | 13-19 |
+| CDC005 | warn | wal_sender_timeout is 0 | 13-19 |
+| CDC008 | warn | prepared transactions exist | 13-19 |
+| CDC009 | warn (info when other sessions are not visible) | long-running transactions | 13-19 |
+| CDC010 | info (fail below 13) | server version | 13-19 |
+
+### Managed service
+
+Always run. The service is detected from SQL markers, or set with `--service`.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC011 | info | managed service detected | 13-19 |
+| CDC012 | warn (per risk) | managed-service CDC risk | 13-19 |
+| CDC013 | warn | DSN goes through a connection pooler | 13-19 |
+
+### Role
+
+Always run.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC006 | fail | connecting role cannot replicate | 13-19 |
+| CDC007 | fail (per table) | role lacks SELECT on a captured table | 13-19 |
+
+### Replication slots
+
+Always run. `--slot` adds CDC023.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC020 | fail (lost, unreserved) / warn (extended) | slot WAL status | 13-19 |
+| CDC021 | warn | inactive logical slot | 13-19 |
+| CDC022 | warn | slot retains more WAL than the limit | 13-19 |
+| CDC023 | warn (other plugin) / info (slot absent) | named slot | 13-19 |
+
+### Runtime health
+
+Always run. `--sample SECONDS` gives CDC027 a measured WAL rate.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC014 | warn | idle_replication_slot_timeout can invalidate the consumer's slot (18+) | 18-19 |
+| CDC024 | fail (per slot) | slot invalidated or conflicting | 13-19 |
+| CDC025 | warn/fail (per slot) | slot pins xmin/catalog_xmin (vacuum and wraparound) | 13-19 |
+| CDC026 | warn/info (per slot) | decoding spills to disk | 14-19 |
+| CDC027 | info/warn | WAL retention budget in hours vs the consumer | 13-19 |
+| CDC029 | fail/warn/info | decoding from a standby | 13-19 |
+
+### Tables
+
+Always run.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC030 | fail (per table) | no primary key and replica identity DEFAULT | 13-19 |
+| CDC031 | fail (per table) | replica identity NOTHING, or USING INDEX with the index gone | 13-19 |
+| CDC032 | info (per table) | replica identity FULL | 13-19 |
+| CDC033 | info (per table) | TOASTed values omitted on UPDATE | 13-19 |
+| CDC034 | fail (per table) | unlogged table | 13-19 |
+| CDC035 | warn (per table) | partitioned table published by leaf partition | 13-19 |
+| CDC038 | info | initial snapshot size | 13-19 |
+| CDC045 | info (per table) | generated columns | 13-19 (publish_generated_columns: 18) |
+| CDC077 | warn (per table) | large objects are not replicated | 13-19 |
+
+### Consumer fit
+
+Run with `--consumer NAME`; `generic` (the default) states no rule.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC016 | warn | worker settings below the consumer's rule | 13-19 |
+| CDC017 | fail (below the range) / warn (above it) | consumer does not support this PostgreSQL version | 13-19 |
+| CDC036 | fail (per table) | replica identity does not meet the consumer | 13-19 |
+| CDC037 | fail (per table) | consumer needs a primary key | 13-19 |
+| CDC039 | warn (consumer errors on TRUNCATE) / info (consumer ignores it) | TRUNCATE handling of the consumer | 13-19 |
+| CDC046 | fail | publish_via_partition_root vs the consumer | 13-19 |
+| CDC047 | fail | FOR ALL TABLES / TABLES IN SCHEMA vs the consumer | 13-19 |
+
+### Publication
+
+Skipped for a consumer profile whose consumer reads no publication.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC040 | fail | publication does not exist | 13-19 |
+| CDC041 | warn (per missing action) | publication does not publish an action | 13-19 |
+| CDC042 | fail (per table) | column list does not cover the replica identity | 15-19 |
+| CDC043 | fail (per table) | row filter uses a column outside the replica identity | 15-19 |
+| CDC044 | fail (per table) | listed table is not in the publication | 13-19 |
+
+### Failover and standby
+
+CDC050 to CDC053 read the primary. CDC055 to CDC059 need `--standby-dsn`.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC050 | warn (ok when pg_failover_slots is preloaded) | logical slots are not carried to a standby before PostgreSQL 17 | 13-16 |
+| CDC051 | warn (per slot) | logical slot is not failover-enabled but a standby exists | 17-19 |
+| CDC052 | warn | failover slots exist but synchronized_standby_slots is empty | 17-19 |
+| CDC053 | fail (per slot) | synchronized_standby_slots names a slot that cannot confirm WAL | 17-19 |
+| CDC055 | fail (info when no failover slot exists) | sync_replication_slots is off on the standby | 17-19 |
+| CDC056 | fail (info when no failover slot and no sync) | hot_standby_feedback is off on the standby | 17-19 |
+| CDC057 | fail (info when no failover slot and no sync) | primary_slot_name is empty on the standby | 17-19 |
+| CDC058 | fail (info when no failover slot and no sync, or when unreadable) | primary_conninfo has no dbname on the standby | 17-19 |
+| CDC059 | warn (per slot) | failover slot is not ready to promote | 17-19 |
+
+### Debezium config
+
+Run with `--debezium FILE` or `--connect-url`. Versions below are PostgreSQL's; the property names and defaults are those of Debezium 3.7.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC060 | warn | plugin.name is not pgoutput | 13-19 |
+| CDC061 | fail | database.dbname differs from the connected database | 13-19 |
+| CDC062 | fail | publication prerequisites of publication.autocreate.mode are not met | 13-19 |
+| CDC063 | fail (per table) / warn / info | captured tables versus the publication | 13-19 |
+| CDC064 | fail (warn when the slot is only active) | the connector's slot exists with another plugin, or is in use | 13-19 |
+| CDC065 | warn | slot.failover does not match the server | 13-19 (failover slots: 17) |
+| CDC066 | warn | no heartbeat, or the connector never advances the slot | 13-19 |
+| CDC067 | fail (table missing or not writable) / warn | heartbeat.action.query table is missing, not writable or not published | 13-19 |
+| CDC068 | fail (table missing, wrong columns, not published) / warn | signal.data.collection table is missing, has wrong columns or is not published | 13-19 |
+| CDC069 | warn (per table) | incremental snapshot: a captured table has no primary key and no surrogate key | 13-19 |
+
+### Kafka Connect
+
+Run with `--connect-url`.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC080 | fail (unreachable, connector missing) / warn / info | Kafka Connect does not answer, or the connector is not on it | 13-19 |
+| CDC081 | fail (FAILED) / warn | connector or task is not RUNNING | 13-19 |
+| CDC082 | fail (gap, slot missing) / info | the slot is ahead of the connector's committed offset, or gone | 13-19 |
+| CDC083 | fail (shared slot) / warn (orphan slot) / info | a slot is shared by connectors, or read by no connector | 13-19 |
+
+### Native logical replication
+
+Run with `--target-dsn`, the subscriber.
+
+| ID | Severity | Finding | PostgreSQL |
+|---|---|---|---|
+| CDC070 | fail/warn | subscriber worker and origin capacity | 13-19 |
+| CDC071 | fail (missing) / warn (type differs) | published table or column missing on the subscriber | 13-19 |
+| CDC072 | fail / warn (per table) | subscriber table lacks the replica identity key | 13-19 |
+| CDC073 | warn | sequences not synchronized | 13-19 |
+| CDC074 | fail/warn | subscription state, apply/sync errors, conflicts | 13-19 |
+| CDC075 | fail/warn | subscription's slot on the publisher | 13-19 |
+| CDC078 | warn | subscription failover vs publisher standby (17+) | 17-19 |
+| CDC079 | ok/fail | cutover readiness summary | 13-19 |
 
 Debezium checks follow the property names and defaults of the Debezium 3.7 PostgreSQL connector
-documentation.
+documentation. Consumer profiles follow each vendor's documentation, one page per rule
+([docs/profiles.md](docs/profiles.md)). The managed-service markers and risks follow the vendors'
+documentation, and [docs/checks.md](docs/checks.md) links each page.
 
 ## Read-only guarantee
 
@@ -262,6 +541,10 @@ The tool sends only `SELECT` and `SHOW`. Two mechanisms enforce it, and a test c
    by `(`, dollar quoting, `U&"..."` and `E'...'`. A longer deny-list (slot creation and removal,
    `pg_reload_conf`, `pg_switch_wal`, `set_config`, `nextval`, advisory locks, `query_to_xml`,
    large-object writes, `pg_terminate_backend`, and others) stays as a second layer.
+
+`--standby-dsn` and `--target-dsn` open a second connection with the same read-only session and the
+same guard. The Kafka Connect client (`--connect-url`) sends only GET requests, verifies TLS
+certificates, follows no redirect, and refuses a URL that contains credentials.
 
 A test runs the whole tool against a database, with `--publication`, `--slot`, `--tables` and
 `--debezium` (a connector file), and on 17, 18 and 19 also with `--standby-dsn` against a live standby.
@@ -299,27 +582,64 @@ and sometimes what the database really does. For the replica-identity checks the
 state it produced; for CDC053 it asserts the WAL sender's wait event. The failover scenarios start
 a primary and a streaming standby (`pg_basebackup -R`) in Docker.
 
-`results/matrix.md` is the result of running all scenarios on PostgreSQL 13.23, 14.24, 15.19,
-16.15, 17.12, 18.7 and 19.0 (`uv run python scripts/matrix.py`, needs Docker):
+`results/matrix.md` is the result of running the scenarios on PostgreSQL 13 to 19
+(`uv run python scripts/matrix.py`, needs Docker). The counts are scenarios, not checks.
 
-| PostgreSQL | Server | Pass | Fail | Error | n/a |
-|---|---|---|---|---|---|
-| 13 | 13.23 | 55 | 0 | 0 | 25 |
-| 14 | 14.24 | 55 | 0 | 0 | 25 |
-| 15 | 15.19 | 60 | 0 | 0 | 20 |
-| 16 | 16.15 | 60 | 0 | 0 | 20 |
-| 17 | 17.12 | 71 | 0 | 0 | 9 |
-| 18 | 18.7 | 75 | 0 | 0 | 5 |
-| 19 | 19.0 | 76 | 0 | 0 | 4 |
+171 scenarios, run on 2026-12-01 against the plain `postgres:<major>` images:
 
-Each version ran 80 scenarios; the counts are scenarios, not checks.
+| PostgreSQL | pass | fail | error | n/a |
+|---|---|---|---|---|
+| 13 | 109 | 0 | 0 | 62 |
+| 14 | 113 | 0 | 0 | 58 |
+| 15 | 119 | 0 | 0 | 52 |
+| 16 | 120 | 0 | 0 | 51 |
+| 17 | 131 | 0 | 0 | 40 |
+| 18 | 137 | 0 | 0 | 34 |
+| 19 | 139 | 0 | 0 | 32 |
 
 `n/a` means the scenario does not apply to that version: column lists and row filters exist from
 15, failover slots from 17, CDC050 is about servers older than 17, and `wal_level = replica`
 is a `fail` up to 18 and a `warn` on 19 (`cdc001_wal_level_replica` runs on 13 to 18,
-`cdc001_pg19_replica_slot` and `cdc001_pg19_replica_noslot` on 19). Four scenarios (`clean`,
+`cdc001_pg19_replica_slot` and `cdc001_pg19_replica_noslot` on 19). The native logical replication
+scenarios are `n/a` in every column: they run in their own harness (below). Four scenarios (`clean`,
 `clean_all_tables`, `clean_debezium`, `clean_failover`) are negative controls: each must produce no
 `fail` and no `warn` wherever it runs.
+
+Two kinds of scenario need more than one server and have their own harness. The native logical
+replication scenarios need a publisher and a subscriber: `tests/harness_subscriber.py` runs them,
+by default on PostgreSQL 13, 16, 17 and 19. The Kafka Connect scenarios run Debezium on a real
+Connect worker: `tests/harness_connect.py` starts PostgreSQL, one Kafka 4.0.0 broker in KRaft mode
+and Debezium Connect 3.7.1.Final, and the CI job for it runs on PostgreSQL 17. The shared harness
+does not run either kind.
+On 2026-12-01 every one of them passed: the native scenarios 19 on PostgreSQL 13, 23 on 16, 22 on
+17 and 22 on 19 (`results/subscriber.json`; `cdc072_pk_fallback` was added after that run and
+passed on 13 and 16 on its own); the Kafka Connect scenarios 10 each on 13, 17 and 19.
+
+### Measured on real servers in 0.2
+
+- **Debezium offset versus slot (CDC082), Debezium 3.7.1.Final.** After the slot is dropped and
+  created again, a connector whose stored offset was written while streaming fails when it resumes
+  ("no longer available on the server") and the rows written in between never reach Kafka. A
+  connector whose stored offset was written only by the initial snapshot resumes as `RUNNING`, and
+  the rows written while the slot was gone are lost without an error. CDC082 fails in both cases.
+- **A failing `heartbeat.action.query` (CDC067), Debezium 3.7.1.Final.** A missing table or a
+  permission error does not fail the task. It stays `RUNNING`, and only the worker log shows the
+  error.
+- **`lsn.flush.mode=manual` (CDC066), Debezium 3.7.1.Final.** The slot's `confirmed_flush_lsn` does
+  not move, and the server retains WAL without bound.
+- **The signal table (CDC068), Debezium 3.7.1.Final.** It works when it is in the publication,
+  whatever `table.include.list` says. In `table.include.list` but not published, it does nothing.
+- **Slots after a promotion (CDC050), `tests/measure_cdc050.py`.** On PostgreSQL 13.23, 14.24,
+  15.19 and 16.15 a logical slot is absent on the standby after it is promoted. On 17.12 a failover
+  slot survives the promotion once it is synchronized.
+- **Subscription failover (CDC078), PostgreSQL 19.** `ALTER SUBSCRIPTION ... SET (failover =
+  true)` is refused on an enabled subscription and inside a transaction block. The fix is
+  `DISABLE`, `SET` and `ENABLE` as three separate statements.
+- **PostgreSQL 19.0 and `wal_level` (CDC001, CDC073).** With `wal_level = replica`, the first
+  logical slot turns logical decoding on (`effective_wal_level` becomes `logical`), and it falls
+  back within about 50 ms after the last one is dropped on an idle server. CDC001 is a `warn` for
+  `replica` on 19 and a `fail` on 13 to 18. Version 19 also synchronizes sequences through
+  subscriptions (CDC073).
 
 ## Exit codes
 
@@ -327,13 +647,16 @@ is a `fail` up to 18 and a `warn` on 19 (`cdc001_wal_level_replica` runs on 13 t
 |---|---|
 | 0 | No finding at or above `--fail-on` (default `fail`; `warn` also fails on warnings) |
 | 1 | At least one finding at or above `--fail-on` |
-| 2 | The tool could not run: bad arguments, connection failure, an unreadable or invalid `--debezium` file, `--tables` combined with `--debezium`, `--publication` or `--slot` that differs from the connector file, a `--standby-dsn` that is not a standby, older than 17, or of another cluster |
+| 2 | The tool could not run: bad arguments (an unknown `--consumer`, `--service` or `--format`, an `--ignore` ID that is not a check, `--connector` without `--connect-url`), a connection failure to `--dsn`, `--standby-dsn` or `--target-dsn`, a query that hit the statement timeout, an unreadable or invalid `--debezium` file, `--tables` combined with `--debezium`, `--publication` or `--slot` that differs from the connector file, a `--standby-dsn` that is not a standby, older than 17, or of another cluster, a `--fix-sql` file (or its `.target` file) that already exists or cannot be written, a `--json-out` file that cannot be written |
+
+A Kafka Connect cluster that does not answer is not exit 2: CDC080 reports it as a finding.
+`pg-cdc-doctor explain` exits 2 for an ID that is not a check.
 
 ## JSON output
 
-`--format json` prints one object with the keys `version`, `server_version`, `scope`, `findings` and
-`summary`. Findings are ordered by area, then severity, then ID. The report never contains a
-connection string or a password. One finding from the run above:
+`--format json` prints one object with the keys `version`, `server_version`, `scope`, `findings`,
+`summary` and `ignored`. Findings are ordered by area, then severity, then ID. The report never
+contains a connection string or a password. One finding from the second run above:
 
 ```json
 {
@@ -344,31 +667,53 @@ connection string or a password. One finding from the run above:
   "title": "no primary key and replica identity DEFAULT: UPDATE and DELETE will fail once published",
   "detail": "public.no_pk has no primary key and its replica identity is DEFAULT, so once the table is in a publication that publishes updates or deletes, UPDATE and DELETE on it fail in the application with: cannot update table \"no_pk\" because it does not have a replica identity and publishes updates, and cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes. INSERT keeps working. This breaks the product's writes, not only CDC.",
   "fix": "Add a primary key, or ALTER TABLE public.no_pk REPLICA IDENTITY USING INDEX <unique not-null index>, or as a last resort ALTER TABLE public.no_pk REPLICA IDENTITY FULL.",
-  "docs_url": "https://www.postgresql.org/docs/17/logical-replication-publication.html"
+  "docs_url": "https://www.postgresql.org/docs/17/logical-replication-publication.html",
+  "fix_sql": [
+    "-- A primary key is the better fix: FULL writes the whole old row to WAL on every UPDATE and DELETE.\nALTER TABLE public.no_pk REPLICA IDENTITY FULL;"
+  ],
+  "fix_kind": "online"
 }
 ```
 
-and its `summary` is `{"fail": 1, "warn": 0, "info": 3}`. Each finding has `id`, `severity`
-(`fail`, `warn`, `info` or `ok`), `area`, `subject`, `title`, `detail`, `fix` and `docs_url`.
+and its `summary` is `{"fail": 1, "warn": 0, "info": 5}`. Each finding has `id`, `severity`
+(`fail`, `warn`, `info` or `ok`), `area`, `subject`, `title`, `detail`, `fix`, `docs_url`, `fix_sql`
+(a list of SQL statements, empty when the finding has none) and `fix_kind` (`online`, `restart` or
+`destructive` when there is SQL). `ignored` lists the findings dropped by `--ignore`, each with
+`id`, `subject` and `severity`. `--json-out FILE` writes the same object to a file.
 
 ## Limits
 
-- No run has been made against a managed service (RDS, Aurora, Cloud SQL, Azure Database for
-  PostgreSQL or others). Managed-service detection (CDC001 and the role check CDC006) looks for
-  markers such as the role `rds_superuser` or `rds_replication` and the settings `rds.extensions`,
-  `cloudsql.logical_decoding` and `azure.extensions`. The scenarios imitate those markers with
-  roles and settings created on a plain PostgreSQL server, so the detection is simulated, and the
-  parameter names in the fix text come from vendor documentation that was not exercised.
+- No run has been made against a managed service (RDS, Aurora, Cloud SQL, AlloyDB, Azure Database
+  for PostgreSQL, Supabase, Neon, Aiven, Crunchy Bridge, DigitalOcean, Timescale). The rules, the
+  risks and the parameter names in the findings and the fix SQL come from vendor documentation. The
+  scenarios imitate the detection markers (roles such as `rds_superuser`, settings such as
+  `rds.extensions`, `cloudsql.logical_decoding` and `azure.extensions`) with roles and settings
+  created on a plain PostgreSQL server, so the detection is simulated.
+- Managed-service detection is best-effort and reads SQL markers. Crunchy Bridge, DigitalOcean and
+  Timescale have none: use `--service`. A pooler in front of the server is guessed from the host
+  name and port of the DSN (CDC013).
+- Consumer profile rules were read from the vendor pages linked in
+  [docs/profiles.md](docs/profiles.md). A page can change, and a rule a page does not state is not
+  applied.
 - Plain `postgres:<major>` Docker images only: no extensions beyond the bundled ones, and no
   Patroni, pgBackRest or connection pooler in front of the server.
-- CDC050 rests on the PostgreSQL 17 release notes ("Enable the failover of logical slots"), because
-  the 13 to 16 documentation has no sentence that says logical slots are not carried to a standby.
+- The Kafka Connect checks were measured on Debezium 3.7.1.Final with Kafka 4.0.0 only. The offsets
+  endpoint that CDC082 reads needs Kafka 3.6 or later.
+- The Kafka Connect REST client was tested against fakes for TLS and authentication, not against a
+  live worker with TLS or authentication.
 - Debezium table filters are evaluated with Python's `re`, which approximates the Java regular
   expressions Debezium uses. An unusual pattern could match differently.
-- The tool reads a point in time. A transaction that opens after the check, or a slot that stops
-  being consumed, is not seen until the next run.
-- The tool does not read WAL, tables' contents or the connector's offsets, and it does not look at
-  the downstream (Kafka, the sink).
+- PostgreSQL 13 and 14 do not expose subscription apply and sync error counts
+  (`pg_stat_subscription_stats` exists from 15), so on a subscriber of those versions CDC074 sees
+  the subscription's state only.
+- The tool cannot prove that a subscription points at the `--dsn` server: `subconninfo` is
+  readable by superusers only. It matches a subscription to the publisher by publication name and
+  slot name.
+- The tool reads a point in time; `--sample` adds two readings of the WAL position. A transaction
+  that opens after the check, or a slot that stops being consumed, is not seen until the next run.
+- The tool does not read WAL or the contents of tables, and it does not look at the downstream
+  (Kafka topics, the sink). It reads the connector's committed offsets only through the Kafka
+  Connect REST API.
 
 ## Related tools
 
@@ -386,7 +731,8 @@ Two other tools check part of the same ground, each as part of a larger product:
 
 pg-cdc-doctor is not tied to a pipeline. It reads the database without changing it, runs on
 PostgreSQL 13 to 19, checks failover readiness on a primary and a standby (17 and later), and
-compares a Debezium connector file with the live database.
+compares a Debezium connector file, or the connector's live configuration and state on Kafka
+Connect, with the live database.
 
 ## License
 
