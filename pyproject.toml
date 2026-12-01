@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pg-cdc-doctor"
+dynamic = ["version"]
+description = "Read-only checker: is this PostgreSQL database ready for logical-replication CDC, and what will break."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Basant Bhattarai" }]
+requires-python = ">=3.10"
+keywords = ["postgresql", "cdc", "logical-replication", "debezium", "pgoutput", "replication-slot"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Typing :: Typed",
+]
+dependencies = [
+    "psycopg[binary]>=3.2",
+]
+
+[project.scripts]
+pg-cdc-doctor = "pg_cdc_doctor.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
+[tool.hatch.version]
+path = "src/pg_cdc_doctor/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pg_cdc_doctor"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/pg_cdc_doctor",
+    "/tests",
+    "/docs",
+    "/scripts",
+    "/results",
+    "/README.md",
+    "/LICENSE",
+    "/NOTICE",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not pg'"
+markers = [
+    "pg: runs real PostgreSQL servers in docker (PG_VERSIONS selects majors, default 13-18)",
+]
