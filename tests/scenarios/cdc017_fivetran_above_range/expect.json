@@ -1,0 +1,17 @@
+{
+  "description": "PostgreSQL 19 with --consumer fivetran, whose page lists 10 to 18: a warning, not a failure.",
+  "args": [
+    "--consumer",
+    "fivetran"
+  ],
+  "min_version": 19,
+  "must": [
+    "CDC017:server_version"
+  ],
+  "severity": {
+    "CDC017:server_version": "warn"
+  },
+  "title_contains": {
+    "CDC017": "newer than"
+  }
+}

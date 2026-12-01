@@ -82,11 +82,14 @@ CHECKS: dict[str, dict[str, str]] = {
         "severity": "warn",
         "name": "wal_sender_timeout is 0",
         "what": "wal_sender_timeout = 0 disables the timeout that terminates stalled replication "
-        "connections.",
+        "connections. With --consumer, the consumer's own rule replaces that reading: AWS DMS "
+        "and Datastream accept 0, DMS fails a task with 1 to 9999 ms, Datastream wants 0 or at "
+        "least 10 minutes, and Fivetran wants exactly 0.",
         "why": "A consumer that vanished without closing its connection (network partition, "
         "frozen process) keeps its WAL sender and its slot marked active indefinitely, so the "
         "stall is not cleared and a restarted consumer cannot take the slot over.",
-        "fix": "Leave wal_sender_timeout at a positive value (the default is 60s).",
+        "fix": "Leave wal_sender_timeout at a positive value (the default is 60s), or at the "
+        "value the selected --consumer documents.",
         "versions": "13-18",
         "page": "runtime-config-replication.html#GUC-WAL-SENDER-TIMEOUT",
     },
@@ -212,7 +215,9 @@ CHECKS: dict[str, dict[str, str]] = {
         "severity": "warn (other plugin) / info (slot absent)",
         "name": "named slot",
         "what": "With --slot: the slot exists but is not a logical slot using pgoutput (warn), or "
-        "it does not exist (info).",
+        "it does not exist (info). With --consumer, the plugins the consumer documents replace "
+        "pgoutput (DMS: pglogical or test_decoding; Debezium: pgoutput or decoderbufs; Striim: "
+        "wal2json).",
         "why": "A pgoutput consumer cannot use a slot created with another output plugin; a "
         "missing slot is normal before first start, because the consumer creates it.",
         "fix": "Drop the slot and let the consumer create it with pgoutput, or point the consumer "

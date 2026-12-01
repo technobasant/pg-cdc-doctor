@@ -1,0 +1,15 @@
+{
+  "description": "PostgreSQL 13 with --consumer airbyte (CDC needs 14).",
+  "args": [
+    "--consumer",
+    "airbyte"
+  ],
+  "max_version": 13,
+  "must": [
+    "CDC017:server_version"
+  ],
+  "severity": {
+    "CDC017:server_version": "fail"
+  },
+  "exit_code": 1
+}

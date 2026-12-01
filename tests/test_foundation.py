@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 
 import pytest
 from fakes import FakeDb
@@ -108,16 +109,22 @@ def test_the_generic_profile_states_no_rule():
 
 
 def test_get_names_the_known_profiles_when_the_name_is_wrong():
-    with pytest.raises(KeyError, match=r"unknown consumer profile 'nope'; known profiles: generic"):
+    known = re.escape(", ".join(profiles.names()))
+    with pytest.raises(
+        KeyError, match=rf"unknown consumer profile 'nope'; known profiles: {known}"
+    ):
         profiles.get("nope")
+    assert "generic" in profiles.names()
 
 
 def test_names_are_sorted_and_follow_the_registry(monkeypatch):
+    before = profiles.names()
+    assert before == sorted(before)
     other = dataclasses.replace(profiles.GENERIC, name="alpha", title="Alpha")
     monkeypatch.setitem(profiles.PROFILES, "alpha", other)
-    assert profiles.names() == ["alpha", "generic"]
+    assert profiles.names() == sorted([*before, "alpha"])
     assert profiles.get("alpha") is other
-    with pytest.raises(KeyError, match="alpha, generic"):
+    with pytest.raises(KeyError, match="alpha, "):
         profiles.get("zeta")
 
 
@@ -190,10 +197,11 @@ def cfg():
     return DebeziumConfig(props={}, source="c.json")
 
 
-def test_debezium_stays_generic_while_no_debezium_profile_exists():
-    assert "debezium" not in profiles.PROFILES
+def test_debezium_selects_the_debezium_profile_by_default():
+    assert "debezium" in profiles.PROFILES
     ctx = build_context(scripted(), Options(), debezium=cfg())
-    assert ctx.profile is profiles.GENERIC
+    assert ctx.profile is profiles.PROFILES["debezium"]
+    assert build_context(scripted(), Options()).profile is profiles.GENERIC
 
 
 def test_debezium_selects_the_debezium_profile_when_it_exists(monkeypatch):

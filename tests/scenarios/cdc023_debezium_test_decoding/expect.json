@@ -1,0 +1,18 @@
+{
+  "description": "A test_decoding slot with --consumer debezium (pgoutput or decoderbufs).",
+  "args": [
+    "--consumer",
+    "debezium",
+    "--slot",
+    "dbz_slot"
+  ],
+  "must": [
+    "CDC023:dbz_slot"
+  ],
+  "severity": {
+    "CDC023:dbz_slot": "warn"
+  },
+  "title_contains": {
+    "CDC023": "not pgoutput or decoderbufs"
+  }
+}

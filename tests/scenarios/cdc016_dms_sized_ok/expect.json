@@ -1,0 +1,14 @@
+{
+  "description": "max_worker_processes = 16 meets the DMS rule.",
+  "args": [
+    "--consumer",
+    "dms"
+  ],
+  "server_args": [
+    "max_worker_processes=16"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC016"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "FOR ALL TABLES with --consumer redpanda, which needs an explicit table list.",
+  "args": [
+    "--consumer",
+    "redpanda",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC047:p"
+  ],
+  "severity": {
+    "CDC047:p": "fail"
+  },
+  "title_contains": {
+    "CDC047": "FOR ALL TABLES"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "A test_decoding slot with --consumer dms, which documents test_decoding.",
+  "args": [
+    "--consumer",
+    "dms",
+    "--slot",
+    "dms_slot"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC023"
+  ]
+}

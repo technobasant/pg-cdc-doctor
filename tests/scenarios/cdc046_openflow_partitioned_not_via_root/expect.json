@@ -1,0 +1,18 @@
+{
+  "description": "A partitioned table without publish_via_partition_root, which Snowflake Openflow requires.",
+  "args": [
+    "--consumer",
+    "openflow",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC046:p"
+  ],
+  "severity": {
+    "CDC046:p": "fail"
+  },
+  "fix_contains": {
+    "CDC046": "publish_via_partition_root = true"
+  }
+}

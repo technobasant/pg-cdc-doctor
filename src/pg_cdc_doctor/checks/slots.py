@@ -7,6 +7,11 @@ from ..util import format_size, quote_literal
 from ._base import finding
 
 
+def _plugin_name(plugin: str | None) -> str | None:
+    """The name vendors use: pglogical's output plugin is registered as pglogical_output."""
+    return "pglogical" if plugin == "pglogical_output" else plugin
+
+
 def run(ctx: Context) -> list[Finding]:
     db = ctx.db
     named = ctx.opts.slot
@@ -119,6 +124,7 @@ def run(ctx: Context) -> list[Finding]:
         )
 
     if named:
+        allowed = tuple(ctx.profile.plugins.value) if ctx.profile.plugins else ("pgoutput",)
         match = [r for r in rows if r["slot_name"] == named]
         if not match:
             out.append(
@@ -132,22 +138,31 @@ def run(ctx: Context) -> list[Finding]:
                     "slot and wal_level = logical).",
                 )
             )
-        elif match[0]["slot_type"] != "logical" or match[0]["plugin"] != "pgoutput":
+        elif match[0]["slot_type"] != "logical" or _plugin_name(match[0]["plugin"]) not in allowed:
             plugin = match[0]["plugin"] or "none (a physical slot)"
+            wanted = " or ".join(allowed)
+            rule = ctx.profile.plugins
             out.append(
                 finding(
                     ctx,
                     "CDC023",
                     "warn",
                     named,
-                    f"slot '{named}' uses plugin {plugin}, not pgoutput",
-                    "A pgoutput consumer cannot use a slot created with another plugin.",
+                    f"slot '{named}' uses plugin {plugin}, not {wanted}",
+                    f"{ctx.profile.title if rule else 'A pgoutput consumer'} cannot use a slot "
+                    "created with another plugin." + (f" Source: {rule.source}" if rule else ""),
                     f"Drop the slot (SELECT pg_drop_replication_slot('{named}')) and let the "
                     "consumer create it, or use another slot name.",
                 )
             )
         else:
             out.append(
-                finding(ctx, "CDC023", "ok", named, f"slot '{named}' exists and uses pgoutput")
+                finding(
+                    ctx,
+                    "CDC023",
+                    "ok",
+                    named,
+                    f"slot '{named}' exists and uses {_plugin_name(match[0]['plugin'])}",
+                )
             )
     return out

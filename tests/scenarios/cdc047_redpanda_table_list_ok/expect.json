@@ -1,0 +1,13 @@
+{
+  "description": "An explicit table list satisfies Redpanda Connect.",
+  "args": [
+    "--consumer",
+    "redpanda",
+    "--publication",
+    "p"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC047"
+  ]
+}
