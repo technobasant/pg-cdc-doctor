@@ -23,6 +23,7 @@ expect.json keys (all optional except must):
   args            extra arguments for `pg-cdc-doctor check`; "{dir}" is replaced by the scenario
                   directory (connector files live there) and "{standby_dsn}" by a DSN of the standby
   pair            true: run against a primary plus a standby (see above)
+  connect         true: a Kafka Connect scenario; this harness skips it, harness_connect.py runs it
   standby_args    pair only: standby settings written to its postgresql.auto.conf as "name=value";
                   "-name" removes one. Defaults on 17+: sync_replication_slots=on,
                   hot_standby_feedback=on, primary_slot_name=pgcdc_standby, primary_conninfo with
@@ -127,15 +128,20 @@ class Scenario:
         return tuple(sorted(self.settings.items()))
 
 
-def load_scenarios() -> list[Scenario]:
+def load_scenarios(connect: bool = False) -> list[Scenario]:
+    """The scenarios of this harness; with connect=True only the Kafka Connect ones
+    ("connect": true in expect.json, run by harness_connect.py), otherwise all but those."""
     out = []
     for d in sorted(p for p in SCENARIOS_DIR.iterdir() if p.is_dir()):
         standby_sql = d / "standby.sql"
+        expect = json.loads((d / "expect.json").read_text())
+        if bool(expect.get("connect")) != connect:
+            continue
         out.append(
             Scenario(
                 name=d.name,
                 setup=(d / "setup.sql").read_text(),
-                expect=json.loads((d / "expect.json").read_text()),
+                expect=expect,
                 dir=d,
                 standby_setup=standby_sql.read_text() if standby_sql.exists() else "",
             )

@@ -1,0 +1,17 @@
+{
+  "name": "sc082snap",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc082snap",
+    "slot.name": "sc082snap_slot",
+    "publication.name": "sc082snap_pub",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public\\.customers"
+  }
+}

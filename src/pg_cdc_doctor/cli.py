@@ -9,7 +9,7 @@ import sys
 
 import psycopg
 
-from . import debezium, fixsql, profiles
+from . import connect_rest, debezium, fixsql, profiles
 from ._version import __version__
 from .checks import UsageError, build_context, run_checks, service
 from .checks.catalog import CHECKS, docs_url
@@ -263,6 +263,8 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
         connector=args.connector,
         service=args.service,
     )
+    if args.connector and not args.connect_url:
+        raise UsageError("--connector needs --connect-url")
     cfg = debezium.load(args.debezium) if args.debezium else None  # fail before connecting
     db = connect(args.dsn, args.statement_timeout)
     standby = None
@@ -274,9 +276,19 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
             standby_target = describe_target(standby)
         if args.target_dsn:
             target = _open(args.target_dsn, "--target-dsn", args.statement_timeout)
+        session = None
+        if args.connect_url:
+            # The live connector config (source "connect:<name>") feeds CDC060-069 unless a
+            # --debezium file was given; the session itself feeds CDC080-083.
+            session = connect_rest.open_session(
+                args.connect_url, args.connector, db.conn.info.dbname or ""
+            )
+            if cfg is None:
+                cfg = session.config()
         ctx = build_context(
             db, opts, standby=standby, debezium=cfg, standby_target=standby_target, target=target
         )
+        ctx.connect = session
         kept, ignored = split_ignored(run_checks(ctx), opts.ignore)
         report = Report(
             server_version=ctx.ver_str,

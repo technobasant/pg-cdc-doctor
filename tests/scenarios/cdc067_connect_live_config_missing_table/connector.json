@@ -1,0 +1,19 @@
+{
+  "name": "sc067live",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc067live",
+    "slot.name": "sc067live_slot",
+    "publication.name": "sc067live_pub",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public\\.customers",
+    "heartbeat.interval.ms": "1000",
+    "heartbeat.action.query": "INSERT INTO public.no_heartbeat (id) VALUES (1)"
+  }
+}

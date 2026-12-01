@@ -573,77 +573,77 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-failover.html>
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-slot-failover>
 
-### CDC066: no heartbeat
+### CDC066: no heartbeat, or the connector never advances the slot
 
 - **Severity:** warn
-- **What it means:** With --debezium: heartbeat.interval.ms is 0 or absent (the default is 0).
-- **Why it matters for CDC:** The Debezium documentation: when many updates happen in the tracked database but few concern the captured tables, the connector rarely emits events and never sends the latest LSN back, so the server keeps WAL that was already processed. Heartbeats let it acknowledge positions.
-- **Fix:** Set heartbeat.interval.ms to a positive value, for example 10000.
+- **What it means:** With --debezium (or --connect-url): heartbeat.interval.ms is 0 or absent (the default is 0), or lsn.flush.mode is 'manual', which stops the connector confirming positions to the slot at all. The deprecated flush.lsn.source = false means the same.
+- **Why it matters for CDC:** The Debezium documentation: when many updates happen in the tracked database but few concern the captured tables, the connector rarely emits events and never sends the latest LSN back, so the server keeps WAL that was already processed. Heartbeats let it acknowledge positions. With lsn.flush.mode = manual the connector never confirms a position, whatever the heartbeat: the slot's confirmed_flush_lsn stays where it was and the server keeps all WAL from there until something else advances the slot.
+- **Fix:** Set heartbeat.interval.ms to a positive value, for example 10000. Leave lsn.flush.mode at connector (the default) unless another process advances the slot on purpose.
 - **Versions:** Debezium 3.7; PostgreSQL 13-19
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-heartbeat-interval-ms>
 
-### CDC067: heartbeat.action.query table missing or not writable/published
+### CDC067: heartbeat.action.query table is missing, not writable or not published
 
-- **Severity:** warn
-- **What it means:** With --debezium: heartbeat.action.query names a table that is missing, not writable by the connector's role, or not in the publication.
-- **Why it matters for CDC:** The heartbeat statement fails or its change never reaches the connector, so the slot does not advance on a quiet database.
-- **Fix:** Create the heartbeat table, grant the connector's role write access and add it to the publication.
+- **Severity:** fail (table missing or not writable) / warn
+- **What it means:** With --debezium (or --connect-url): heartbeat.action.query writes to a table that does not exist (fail), that the connector's role cannot write (fail), or that the publication does not contain (warn). It is also a warn when heartbeat.interval.ms is not positive, because then the query never runs.
+- **Why it matters for CDC:** The connector runs the query on every heartbeat. A statement that fails does not stop the connector: measured on Debezium 3.7.1, the worker logs 'Could not execute heartbeat action query' (a missing table) or '... heartbeat action' (permission denied) every interval while the task stays RUNNING, so the broken heartbeat shows in no connector state. A heartbeat write that is not published produces no change event for the connector to see, so it does not move the slot forward when the captured tables are quiet and the heartbeat is useless for exactly the case it exists for.
+- **Fix:** Create the heartbeat table, grant the connector's role INSERT, UPDATE and DELETE on it as the query needs, and add it to the publication. The output carries the GRANT and the ALTER PUBLICATION ... ADD TABLE statements when they can be written without guessing.
 - **Versions:** Debezium 3.7; PostgreSQL 13-19
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-heartbeat-action-query>
 
-### CDC068: signal.data.collection table wrong (missing, columns, not captured)
+### CDC068: signal.data.collection table is missing, has wrong columns or is not published
 
-- **Severity:** fail
-- **What it means:** With --debezium: signal.data.collection names a table that is missing, lacks the id, type and data columns, or is not captured.
-- **Why it matters for CDC:** Signals (ad hoc and incremental snapshots) never reach the connector, or are rejected.
-- **Fix:** Create the signal table with the id, type and data columns and include it in the captured tables.
+- **Severity:** fail (table missing, wrong columns, not published) / warn
+- **What it means:** With --debezium (or --connect-url): signal.data.collection (schema.table, case sensitive) names a table that does not exist, lacks the character columns id, type and data, or is not in the publication. A warn when a varchar column is narrower than Debezium's own signal table (id 42, type 32, data 2048), or when signal.enabled.channels has no source channel.
+- **Why it matters for CDC:** The source channel reads signals from the stream of changes to this table, so a row has to be published to be seen: an unpublished signal table accepts the insert and nothing happens. Wrong column names or types make the connector reject the signal or fail to read it. Incremental and ad hoc snapshots are started through this table.
+- **Fix:** Create the table as CREATE TABLE <schema>.<table> (id VARCHAR(42) PRIMARY KEY, type VARCHAR(32) NOT NULL, data VARCHAR(2048) NULL), add it to the publication, and list 'source' in signal.enabled.channels.
 - **Versions:** Debezium 3.7; PostgreSQL 13-19
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-signal-data-collection>
 
-### CDC069: incremental snapshot needs a primary key or surrogate key
+### CDC069: incremental snapshot: a captured table has no primary key and no surrogate key
 
 - **Severity:** warn (per table)
-- **What it means:** With --debezium: a captured table has no primary key and no message.key.columns surrogate key.
-- **Why it matters for CDC:** Incremental snapshots chunk a table by its key and cannot run without one.
-- **Fix:** Add a primary key, or set the connector's message.key.columns for the table.
+- **What it means:** With --debezium (or --connect-url), when signal.data.collection is set: a table the connector captures has no primary key and no message.key.columns entry for it.
+- **Why it matters for CDC:** An incremental snapshot reads a table in chunks ordered by its key. Without a primary key it has nothing to chunk by: a signal for that table either fails or needs a surrogate-key field in the signal itself. Naming the key in message.key.columns also makes it the key of the change events.
+- **Fix:** Add a primary key, or list the table's unique columns in message.key.columns (schema.table:col1,col2), or pass surrogate-key in the signal data.
 - **Versions:** Debezium 3.7; PostgreSQL 13-19
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-incremental-snapshots>
 
 ## Kafka Connect
 
-### CDC080: Kafka Connect unreachable or connector not found
+### CDC080: Kafka Connect does not answer, or the connector is not on it
 
-- **Severity:** fail
-- **What it means:** With --connect-url: the Connect REST API does not answer, or --connector names no connector.
-- **Why it matters for CDC:** Nothing else about the running connector can be checked, and the pipeline may be down.
-- **Fix:** Check the URL, the Connect cluster's health and the connector name.
+- **Severity:** fail (unreachable, connector missing) / warn / info
+- **What it means:** With --connect-url: the Connect REST API does not answer (fail), --connector names no connector or one that is not a PostgreSQL connector (fail), no PostgreSQL connector captures this database (warn), or the live configuration of the connector cannot be loaded (warn). Several matching connectors without --connector is an info.
+- **Why it matters for CDC:** The state of the running connector, its committed offsets and the owner of its slot all come from the REST API. If it cannot be read, nothing about the pipeline can be said, and the connector may be down.
+- **Fix:** Check --connect-url (the REST port of a Connect worker, 8083 by default), the worker's health, the connector name (case sensitive) and, if the REST API needs credentials, PGCDC_CONNECT_USER and PGCDC_CONNECT_PASSWORD. The URL must not contain credentials.
 - **Versions:** 13-19
 - **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
 
-### CDC081: connector or task not RUNNING
+### CDC081: connector or task is not RUNNING
 
-- **Severity:** fail/warn
-- **What it means:** The connector or one of its tasks is in the FAILED, PAUSED or UNASSIGNED state.
-- **Why it matters for CDC:** A connector that is not running does not read its slot, so WAL accumulates on the server.
-- **Fix:** Read the task's trace on the Connect REST API, fix the cause and restart the task.
+- **Severity:** fail (FAILED) / warn
+- **What it means:** With --connect-url: the connector or one of its tasks is FAILED (fail), or PAUSED, UNASSIGNED, STOPPED, RESTARTING or has no tasks (warn). The finding quotes the first line of the task's error trace and says how much WAL the slot holds.
+- **Why it matters for CDC:** A connector that does not run does not read its slot, so the server keeps every WAL segment since the slot's restart_lsn until it runs again, and the topic gets no changes meanwhile. A FAILED task never restarts by itself.
+- **Fix:** Read the full trace with GET /connectors/<name>/status, fix the cause, then POST /connectors/<name>/tasks/<id>/restart (or the connector's restart with includeTasks=true&onlyFailed=true). Resume a PAUSED or STOPPED connector with PUT /connectors/<name>/resume.
 - **Versions:** 13-19
 - **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
 
-### CDC082: committed offset is behind the slot (gap) / slot missing with offsets
+### CDC082: the slot is ahead of the connector's committed offset, or gone
 
-- **Severity:** fail
-- **What it means:** The connector's committed offset is older than the slot's position, or the slot is gone while offsets exist.
-- **Why it matters for CDC:** Changes between the offset and the slot's position are lost: the topic has a silent gap.
-- **Fix:** Re-snapshot the affected tables, and stop the slot being recreated outside the connector.
+- **Severity:** fail (gap, slot missing) / info
+- **What it means:** With --connect-url: the slot's confirmed_flush_lsn is ahead of the position the connector last committed (GET /connectors/<name>/offsets, the largest of lsn_commit, lsn_proc and lsn), or the slot does not exist while the connector has committed offsets. It is an info, not a fail, when snapshot.mode is always (the connector reads all tables again at start) or lsn.flush.mode is connector_and_driver (the driver also confirms keep-alive positions). The slot is read before the offsets.
+- **Why it matters for CDC:** A connector resumes from its committed offset, but a logical slot starts sending at the position it has confirmed. A slot that moved past the offset (it was dropped and created again, or advanced by another process) skips the changes in between. Measured on Debezium 3.7.1 after the slot was dropped and created again: with an offset written while streaming the restarted task FAILS ('The connector is trying to read change stream starting at ... but this is no longer available on the server'); with an offset left by the initial snapshot only (snapshot.mode initial or when_needed) the connector goes back to RUNNING and the changes in between never reach the topic, with no error anywhere. When the slot is simply gone, the task fails at restart with the same message, and a slot created by something else before the connector starts becomes one of the two cases above.
+- **Fix:** Do not just restart the connector. Re-snapshot the captured tables (an incremental snapshot signal, or snapshot.mode = always for one start) and find out what dropped or moved the slot.
 - **Versions:** 13-19
-- **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
+- **Documentation:** <https://cwiki.apache.org/confluence/display/KAFKA/KIP-875%3A+First-class+offsets+support+in+Kafka+Connect>
 
-### CDC083: slot shared, orphaned, or consumed by no connector
+### CDC083: a slot is shared by connectors, or read by no connector
 
-- **Severity:** warn/info
-- **What it means:** A logical slot is used by more than one connector, or by none of the connectors on the Connect cluster.
-- **Why it matters for CDC:** A shared slot loses changes between its readers; an orphaned slot retains WAL for nobody.
-- **Fix:** Give each connector its own slot, and drop slots no connector reads.
+- **Severity:** fail (shared slot) / warn (orphan slot) / info
+- **What it means:** With --connect-url: two or more PostgreSQL connectors name the same slot.name on the same database (fail), or a logical slot in this database is inactive and no connector on the cluster uses it (warn, with the WAL it retains). A connector whose slot does not exist yet is an info.
+- **Why it matters for CDC:** A slot has one reader at a time, so connectors that share it take turns and each receives only part of the changes, with no error. An inactive slot nobody reads holds all WAL since its restart_lsn, so the disk fills until it is dropped.
+- **Fix:** Give every connector its own slot.name and re-snapshot what the sharing split. Drop a slot nothing needs with pg_drop_replication_slot() (this tool never does).
 - **Versions:** 13-19
 - **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
 

@@ -29,6 +29,10 @@ DEFAULT_SLOT = "debezium"
 DEFAULT_PUBLICATION = "dbz_publication"
 DEFAULT_AUTOCREATE = "all_tables"
 AUTOCREATE_MODES = ("all_tables", "disabled", "filtered", "no_tables")
+DEFAULT_LSN_FLUSH_MODE = "connector"
+LSN_FLUSH_MODES = ("manual", "connector", "connector_and_driver")
+DEFAULT_SIGNAL_CHANNELS = ("source",)
+DEFAULT_SNAPSHOT_MODE = "initial"
 
 
 class ConfigError(ValueError):
@@ -221,6 +225,69 @@ class DebeziumConfig:
         except ValueError:
             raise ConfigError(f"heartbeat.interval.ms is not an integer: {raw!r}") from None
 
+    @property
+    def lsn_flush_mode(self) -> str:
+        """lsn.flush.mode (Debezium 3.x); the deprecated flush.lsn.source=false means manual."""
+        mode = self.get("lsn.flush.mode")
+        if mode is not None:
+            return mode.lower()
+        if (self.get("flush.lsn.source") or "true").lower() == "false":
+            return "manual"
+        return DEFAULT_LSN_FLUSH_MODE
+
+    @property
+    def heartbeat_action_query(self) -> str | None:
+        return self.get("heartbeat.action.query")
+
+    @property
+    def signal_data_collection(self) -> str | None:
+        return self.get("signal.data.collection")
+
+    @property
+    def signal_channels(self) -> tuple[str, ...]:
+        raw = self.get("signal.enabled.channels")
+        if raw is None:
+            return DEFAULT_SIGNAL_CHANNELS
+        return tuple(c.strip().lower() for c in raw.split(",") if c.strip())
+
+    @property
+    def snapshot_mode(self) -> str:
+        return (self.get("snapshot.mode") or DEFAULT_SNAPSHOT_MODE).lower()
+
+    @property
+    def slot_drop_on_stop(self) -> bool:
+        return (self.get("slot.drop.on.stop") or "false").lower() == "true"
+
+    @property
+    def topic_prefix(self) -> str | None:
+        return self.get("topic.prefix")
+
+    @property
+    def host_port(self) -> tuple[str, str]:
+        return (self.get("database.hostname") or "", self.get("database.port") or "5432")
+
+    def message_key_columns(self) -> list[tuple[re.Pattern[str], list[str]]]:
+        """message.key.columns: `schema.table:col1,col2;other.table:col`, the table part a regular
+        expression (full match, any case). Entries that do not parse are ignored."""
+        raw = self.get("message.key.columns")
+        out: list[tuple[re.Pattern[str], list[str]]] = []
+        for entry in (raw or "").split(";"):
+            table, sep, cols = entry.strip().rpartition(":")
+            columns = [c.strip() for c in cols.split(",") if c.strip()]
+            if not sep or not table.strip() or not columns:
+                continue
+            try:
+                out.append((re.compile(table.strip(), re.IGNORECASE), columns))
+            except re.error:
+                continue
+        return out
+
+    def has_surrogate_key(self, table: TableInfo) -> bool:
+        """True when message.key.columns names key columns for this table (`schema.table`, or
+        `database.schema.table` as the Kafka Connect docs write it)."""
+        names = (table.qname, f"{self.dbname}.{table.qname}" if self.dbname else table.qname)
+        return any(p.fullmatch(n) for p, _ in self.message_key_columns() for n in names)
+
     def validate(self) -> None:
         """Reject files that cannot be a Debezium PostgreSQL connector, and unusable filters."""
         cls = self.get("connector.class")
@@ -232,6 +299,11 @@ class DebeziumConfig:
                 f"valid values: {', '.join(AUTOCREATE_MODES)}"
             )
         _ = self.heartbeat_ms
+        if self.lsn_flush_mode not in LSN_FLUSH_MODES:
+            raise ConfigError(
+                f"lsn.flush.mode is {self.lsn_flush_mode!r}; valid values: "
+                f"{', '.join(LSN_FLUSH_MODES)}"
+            )
         for kind in ("schema", "table"):
             inc, exc = self.get(f"{kind}.include.list"), self.get(f"{kind}.exclude.list")
             if inc and exc:
@@ -265,6 +337,17 @@ class DebeziumConfig:
                 continue
             out.append(t)
         return out
+
+
+def from_connect(name: str, config: dict[str, object]) -> DebeziumConfig:
+    """The live configuration of connector `name` as returned by the Kafka Connect REST API.
+
+    Kafka Connect hides password values in its responses; a value whose key looks secret is dropped
+    here anyway, so a secret that a worker did return is never held by this object."""
+    props = {str(k): _coerce(v, str(k)) for k, v in config.items() if not is_secret_key(str(k))}
+    cfg = DebeziumConfig(props=props, source=f"connect:{name}")
+    cfg.validate()
+    return cfg
 
 
 def load(path: str) -> DebeziumConfig:

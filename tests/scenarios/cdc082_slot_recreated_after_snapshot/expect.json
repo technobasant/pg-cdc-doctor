@@ -1,0 +1,72 @@
+{
+  "connect": true,
+  "description": "A connector whose only offset is from the initial snapshot is stopped and its slot is recreated with writes in between: CDC082 fails, and after the resume the connector is RUNNING while the changes in between never reach the topic.",
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "steps": [
+    {
+      "register": "connector.json"
+    },
+    {
+      "wait_offsets": "sc082snap"
+    },
+    {
+      "stop": "sc082snap"
+    },
+    {
+      "wait_slot_idle": "sc082snap_slot"
+    },
+    {
+      "sql": "INSERT INTO customers SELECT g, 'gap' || g FROM generate_series(11, 15) g;SELECT pg_drop_replication_slot('sc082snap_slot'); SELECT pg_create_logical_replication_slot('sc082snap_slot', 'pgoutput');INSERT INTO customers SELECT g, 'late' || g FROM generate_series(16, 20) g;"
+    }
+  ],
+  "args": [
+    "--connect-url",
+    "{connect_url}",
+    "--connector",
+    "sc082snap"
+  ],
+  "must": [
+    "CDC082:sc082snap_slot"
+  ],
+  "severity": {
+    "CDC082:sc082snap_slot": "fail"
+  },
+  "after": [
+    {
+      "resume": "sc082snap"
+    },
+    {
+      "sleep": 15
+    },
+    {
+      "check_topic": "sc082snap.public.customers",
+      "has_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        16,
+        20
+      ],
+      "lacks_ids": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "title_contains": {
+    "CDC082": "slot 'sc082snap_slot' is"
+  },
+  "detail_contains": {
+    "CDC082": "silent gap"
+  },
+  "fix_contains": {
+    "CDC082": "Re-snapshot"
+  }
+}

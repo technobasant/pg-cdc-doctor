@@ -1,0 +1,17 @@
+{
+  "name": "sc081stop",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc081stop",
+    "slot.name": "sc081stop_slot",
+    "publication.name": "sc081stop_pub",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public\\.customers"
+  }
+}

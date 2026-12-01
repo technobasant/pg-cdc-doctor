@@ -85,6 +85,24 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest -m pg -q
 
+  # Kafka Connect scenarios (tests/harness_connect.py): Kafka in KRaft mode and a Debezium
+  # Connect worker on a private docker network with PostgreSQL 17. One major only: the Connect
+  # stack is heavy and the checks read the same catalog views on every major, which the plain
+  # scenario jobs above already cover. The normal scenario jobs skip these scenarios.
+  connect:
+    name: Connect scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: uv run python tests/harness_connect.py 17
+
   # Builds what the release workflow publishes and installs the wheel the way a user would.
   package:
     name: Package as published

@@ -1,0 +1,17 @@
+{
+  "name": "sc083a",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc083a",
+    "slot.name": "shared_slot",
+    "publication.name": "shared_pub",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public\\.customers"
+  }
+}

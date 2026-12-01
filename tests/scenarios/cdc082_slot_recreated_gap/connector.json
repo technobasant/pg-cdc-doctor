@@ -1,0 +1,17 @@
+{
+  "name": "sc082gap",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "{pg_host}",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "{password}",
+    "database.dbname": "{db}",
+    "topic.prefix": "sc082gap",
+    "slot.name": "sc082gap_slot",
+    "publication.name": "sc082gap_pub",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public\\.customers"
+  }
+}

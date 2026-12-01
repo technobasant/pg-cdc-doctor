@@ -1,0 +1,22 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "The signal table is correct but not in the publication: a signal is accepted and never seen.",
+  "must": [
+    "CDC068:public.debezium_signal"
+  ],
+  "severity": {
+    "CDC068:public.debezium_signal": "fail"
+  },
+  "title_contains": {
+    "CDC068": "is not published"
+  },
+  "fix_contains": {
+    "CDC068": "ALTER PUBLICATION dbz_pub ADD TABLE public.debezium_signal"
+  }
+}
