@@ -1,0 +1,147 @@
+"""Publication checks: CDC040-CDC044."""
+
+from __future__ import annotations
+
+import re
+
+from ..model import Context, Finding
+from ._base import finding
+
+_VARATTNO = re.compile(r":varattno (\d+)")
+
+
+def run(ctx: Context) -> list[Finding]:
+    out: list[Finding] = []
+    if ctx.pub_missing is not None:
+        out.append(
+            finding(
+                ctx,
+                "CDC040",
+                "fail",
+                ctx.pub_missing,
+                f"publication '{ctx.pub_missing}' does not exist",
+                "A pgoutput consumer started with a missing publication fails or streams nothing.",
+                f"CREATE PUBLICATION {ctx.pub_missing} FOR TABLE ... as a suitably privileged "
+                "role, or fix the publication name.",
+            )
+        )
+        return out
+    pub = ctx.publication
+    if pub is None:
+        return out
+
+    for action, flag in (("insert", pub.insert), ("update", pub.update), ("delete", pub.delete)):
+        if not flag:
+            out.append(
+                finding(
+                    ctx,
+                    "CDC041",
+                    "warn",
+                    f"{pub.name}:{action}",
+                    f"publication '{pub.name}' does not publish {action}",
+                    f"{action.upper()} changes never reach consumers of this publication, so a "
+                    "downstream copy drifts silently.",
+                    f"ALTER PUBLICATION {pub.name} SET (publish = 'insert, update, delete, "
+                    "truncate');",
+                )
+            )
+
+    if ctx.opts.tables is not None:
+        for t in ctx.scope_tables:
+            covered = t.oid in ctx.pub_table_oids or (
+                pub.viaroot and any(a in ctx.pub_table_oids for a in t.ancestors)
+            )
+            if not covered:
+                out.append(
+                    finding(
+                        ctx,
+                        "CDC044",
+                        "fail",
+                        t.qname,
+                        f"{t.qname} is not in publication '{pub.name}'",
+                        "No change events will arrive for it from this publication.",
+                        f"ALTER PUBLICATION {pub.name} ADD TABLE {t.qname};",
+                    )
+                )
+
+    if ctx.major >= 15 and (pub.update or pub.delete):
+        out.extend(_column_lists_and_filters(ctx))
+    return out
+
+
+def _identity_attnums(ctx: Context, oid: int, replident: str, all_cols: dict[int, str]) -> set[int]:
+    if replident == "f":
+        return set(all_cols)
+    if replident == "n":
+        return set()
+    flag = "indisreplident" if replident == "i" else "indisprimary"
+    rows = ctx.db.query(
+        f"SELECT indkey::int2[] AS cols FROM pg_index WHERE indrelid = %s AND {flag}", (oid,)
+    )
+    return {c for r in rows for c in r["cols"]} if rows else set()
+
+
+def _column_lists_and_filters(ctx: Context) -> list[Finding]:
+    pub = ctx.publication
+    assert pub is not None
+    scope = {t.oid: t for t in ctx.scope_tables}
+    out: list[Finding] = []
+    rows = ctx.db.query(
+        "SELECT prrelid::bigint AS relid, prattrs::int2[] AS cols, prqual::text AS qual"
+        " FROM pg_publication_rel WHERE prpubid = %s"
+        " AND (prattrs IS NOT NULL OR prqual IS NOT NULL)",
+        (pub.oid,),
+    )
+    for r in rows:
+        t = scope.get(r["relid"])
+        if t is None:
+            continue
+        names = {
+            a["attnum"]: a["attname"]
+            for a in ctx.db.query(
+                "SELECT attnum::int AS attnum, attname::text AS attname FROM pg_attribute"
+                " WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped",
+                (t.oid,),
+            )
+        }
+        ident = _identity_attnums(ctx, t.oid, t.replident, names)
+        if not ident:
+            continue  # no usable identity: CDC030/CDC031 already says UPDATE/DELETE fail
+        if r["cols"] is not None:
+            missing = sorted(names[a] for a in ident - set(r["cols"]) if a in names)
+            if missing:
+                out.append(
+                    finding(
+                        ctx,
+                        "CDC042",
+                        "fail",
+                        t.qname,
+                        "column list omits replica identity column(s): " + ", ".join(missing),
+                        f"The column list of {t.qname} in publication '{pub.name}' leaves out "
+                        f"{', '.join(missing)}, which are part of the replica identity, and the "
+                        "publication publishes updates or deletes. PostgreSQL rejects UPDATE and "
+                        "DELETE on the table in the application.",
+                        f"Add {', '.join(missing)} to the column list, or change the replica "
+                        "identity.",
+                    )
+                )
+        if r["qual"]:
+            used = {int(a) for a in _VARATTNO.findall(r["qual"])}
+            outside = sorted(names[a] for a in used - ident if a in names)
+            if outside:
+                out.append(
+                    finding(
+                        ctx,
+                        "CDC043",
+                        "fail",
+                        t.qname,
+                        "row filter uses column(s) outside the replica identity: "
+                        + ", ".join(outside),
+                        f"The row filter of {t.qname} in publication '{pub.name}' references "
+                        f"{', '.join(outside)}, which are not part of the replica identity, and "
+                        "the publication publishes updates or deletes. PostgreSQL rejects UPDATE "
+                        "and DELETE on the table in the application.",
+                        "Filter only on replica identity columns, or use REPLICA IDENTITY FULL.",
+                    )
+                )
+    return out

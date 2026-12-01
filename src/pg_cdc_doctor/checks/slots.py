@@ -1,0 +1,138 @@
+"""Replication slot checks: CDC020-CDC023."""
+
+from __future__ import annotations
+
+from ..model import Context, Finding
+from ..util import format_size
+from ._base import finding
+
+
+def run(ctx: Context) -> list[Finding]:
+    db = ctx.db
+    named = ctx.opts.slot
+    in_recovery = db.one("SELECT pg_is_in_recovery() AS r")["r"]
+    lsn_fn = "pg_last_wal_replay_lsn()" if in_recovery else "pg_current_wal_lsn()"
+    rows = db.query(
+        "SELECT slot_name::text AS slot_name, slot_type::text AS slot_type,"
+        " plugin::text AS plugin, database::text AS database, active,"
+        " wal_status::text AS wal_status,"
+        f" pg_wal_lsn_diff({lsn_fn}, restart_lsn)::bigint AS retained"
+        " FROM pg_replication_slots ORDER BY slot_name"
+    )
+    out: list[Finding] = []
+    logical = [r for r in rows if r["slot_type"] == "logical"]
+    limit = ctx.opts.max_retained_wal
+    flagged = False
+    for r in logical:
+        slot = r["slot_name"]
+        status = r["wal_status"]
+        if status in ("lost", "unreserved", "extended"):
+            flagged = True
+            sev = "warn" if status == "extended" else "fail"
+            explain = {
+                "lost": "WAL the slot needs has been removed: the consumer has missed changes "
+                "and cannot resume. It has to re-snapshot.",
+                "unreserved": "The slot is beyond max_slot_wal_keep_size and its WAL is removed "
+                "at the next checkpoint, after which the consumer cannot resume.",
+                "extended": "The slot holds more WAL than max_wal_size; the consumer is far "
+                "behind and WAL is accumulating (kept only by max_slot_wal_keep_size or "
+                "wal_keep_size).",
+            }[status]
+            fix = (
+                f"Drop the slot (SELECT pg_drop_replication_slot('{slot}')) and re-snapshot, "
+                "then size max_slot_wal_keep_size and alert on wal_status."
+                if status == "lost"
+                else "Get the consumer reading again now; size max_slot_wal_keep_size and alert "
+                "on wal_status."
+            )
+            out.append(
+                finding(
+                    ctx,
+                    "CDC020",
+                    sev,
+                    slot,
+                    f"slot wal_status is '{status}'",
+                    explain,
+                    fix,
+                )
+            )
+        retained = r["retained"]
+        if not r["active"]:
+            flagged = True
+            amount = (
+                format_size(retained)
+                if retained is not None
+                else "unknown (the slot is invalidated)"
+            )
+            out.append(
+                finding(
+                    ctx,
+                    "CDC021",
+                    "warn",
+                    slot,
+                    f"logical slot is inactive; retained WAL {amount}",
+                    "Nothing is consuming the slot, so the primary keeps WAL for it and the "
+                    "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn).",
+                    f"Restart the consumer, or drop the slot if it is gone: "
+                    f"SELECT pg_drop_replication_slot('{slot}');",
+                )
+            )
+        if retained is not None and retained > limit:
+            flagged = True
+            out.append(
+                finding(
+                    ctx,
+                    "CDC022",
+                    "warn",
+                    slot,
+                    f"slot retains {format_size(retained)} of WAL, above the "
+                    f"{format_size(limit)} limit",
+                    "Retained WAL occupies the primary's disk until the consumer catches up.",
+                    "Find out why the consumer lags and fix that; cap the exposure with "
+                    "max_slot_wal_keep_size.",
+                )
+            )
+    if not flagged:
+        out.append(
+            finding(
+                ctx,
+                "CDC020",
+                "ok",
+                f"{len(logical)} slots",
+                f"{len(logical)} logical slot(s), none inactive, lost or over the retention limit",
+            )
+        )
+
+    if named:
+        match = [r for r in rows if r["slot_name"] == named]
+        if not match:
+            out.append(
+                finding(
+                    ctx,
+                    "CDC023",
+                    "info",
+                    named,
+                    f"slot '{named}' does not exist yet",
+                    "The consumer creates it on first start (that needs REPLICATION, a free "
+                    "slot and wal_level = logical).",
+                )
+            )
+        elif match[0]["slot_type"] != "logical" or match[0]["plugin"] != "pgoutput":
+            plugin = match[0]["plugin"] or "none (a physical slot)"
+            out.append(
+                finding(
+                    ctx,
+                    "CDC023",
+                    "warn",
+                    named,
+                    f"slot '{named}' uses plugin {plugin}, not pgoutput",
+                    "A pgoutput consumer cannot use a slot created with another plugin.",
+                    f"Drop the slot (SELECT pg_drop_replication_slot('{named}')) and let the "
+                    "consumer create it, or use another slot name.",
+                )
+            )
+        else:
+            out.append(
+                finding(ctx, "CDC023", "ok", named, f"slot '{named}' exists and uses pgoutput")
+            )
+    return out
