@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
+from ..util import quote_ident
 from ._base import finding
 
 
@@ -36,8 +37,8 @@ def run(ctx: Context) -> list[Finding]:
                 "pgoutput consumers connect over the replication protocol, which needs the "
                 "REPLICATION attribute (or superuser, or rds_replication on RDS/Aurora). This "
                 "check looks at the role it connected as.",
-                f"ALTER ROLE {name} REPLICATION; (RDS/Aurora: GRANT rds_replication TO {name};) "
-                "and run this tool as the role the connector will use.",
+                f"ALTER ROLE {quote_ident(name)} REPLICATION; (RDS/Aurora: GRANT rds_replication "
+                f"TO {quote_ident(name)};) and run this tool as the role the connector will use.",
             )
         )
 
@@ -52,7 +53,7 @@ def run(ctx: Context) -> list[Finding]:
                 f"role '{name}' has no SELECT on {t.qname}",
                 "The connector's initial snapshot reads every captured table with SELECT; "
                 "without the privilege the snapshot, and so the connector start, fails.",
-                f"GRANT SELECT ON {t.qname} TO {name};",
+                f"GRANT SELECT ON {t.sql_name} TO {quote_ident(name)};",
             )
         )
     if not denied:

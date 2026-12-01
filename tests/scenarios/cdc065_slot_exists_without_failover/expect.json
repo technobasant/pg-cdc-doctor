@@ -1,0 +1,24 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "slot.failover is true but the slot already exists without failover: the fix names the in-place ALTER_REPLICATION_SLOT first and recreating the slot as the last resort.",
+  "pair": true,
+  "min_version": 17,
+  "must": [
+    "CDC065:dbz_slot"
+  ],
+  "severity": {
+    "CDC065:dbz_slot": "warn"
+  },
+  "fix_contains": {
+    "CDC065": [
+      "ALTER_REPLICATION_SLOT dbz_slot ( FAILOVER true )",
+      "last resort"
+    ]
+  }
+}

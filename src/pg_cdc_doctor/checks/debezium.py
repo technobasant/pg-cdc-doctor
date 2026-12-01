@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..model import Context, Finding, TableInfo
+from ..util import quote_ident
 from . import failover
 from ._base import finding
 
@@ -182,8 +183,8 @@ def _publication_privileges(ctx: Context, cfg) -> list[Finding]:
                 )
             )
             fixes.append(
-                f"CREATE PUBLICATION {name} FOR TABLE ...; as a suitably privileged role, or set "
-                "publication.autocreate.mode to all_tables, filtered or no_tables."
+                f"CREATE PUBLICATION {quote_ident(name)} FOR TABLE ...; as a suitably privileged "
+                "role, or set publication.autocreate.mode to all_tables, filtered or no_tables."
             )
         else:
             ok_title = f"publication '{name}' exists; autocreate is disabled, so it is used as is"
@@ -201,7 +202,8 @@ def _publication_privileges(ctx: Context, cfg) -> list[Finding]:
                 )
             )
             fixes.append(
-                f"Create the publication once as a superuser (CREATE PUBLICATION {name} FOR ALL "
+                "Create the publication once as a superuser (CREATE PUBLICATION "
+                f"{quote_ident(name)} FOR ALL "
                 "TABLES, or FOR TABLE ...), or use publication.autocreate.mode = filtered with a "
                 "role that owns the captured tables."
             )
@@ -217,14 +219,16 @@ def _publication_privileges(ctx: Context, cfg) -> list[Finding]:
                     "CREATE PUBLICATION needs the CREATE privilege on the database.",
                 )
             )
-            fixes.append(f"GRANT CREATE ON DATABASE <db> TO {who}; or create the publication.")
+            fixes.append(
+                f"GRANT CREATE ON DATABASE <db> TO {quote_ident(who)}; or create the publication."
+            )
     else:  # filtered
         if exists and pub.alltables:
             problems.append(
                 (
                     f"publication '{name}' is FOR ALL TABLES and filtered mode must alter it",
-                    f"filtered mode runs ALTER PUBLICATION {name} SET TABLE ... at start, which "
-                    "PostgreSQL refuses for a FOR ALL TABLES publication.",
+                    f"filtered mode runs ALTER PUBLICATION {quote_ident(name)} SET TABLE ... at "
+                    "start, which PostgreSQL refuses for a FOR ALL TABLES publication.",
                 )
             )
             fixes.append(
@@ -246,7 +250,10 @@ def _publication_privileges(ctx: Context, cfg) -> list[Finding]:
                             "and ALTER PUBLICATION requires owning the publication.",
                         )
                     )
-                    fixes.append(f"ALTER PUBLICATION {name} OWNER TO {who}; as a superuser.")
+                    fixes.append(
+                        f"ALTER PUBLICATION {quote_ident(name)} OWNER TO {quote_ident(who)}; "
+                        "as a superuser."
+                    )
             elif not (role["super"] or role["can_create"]):
                 problems.append(
                     (
@@ -254,7 +261,7 @@ def _publication_privileges(ctx: Context, cfg) -> list[Finding]:
                         "CREATE PUBLICATION needs the CREATE privilege on the database.",
                     )
                 )
-                fixes.append(f"GRANT CREATE ON DATABASE <db> TO {who};")
+                fixes.append(f"GRANT CREATE ON DATABASE <db> TO {quote_ident(who)};")
             if not role["super"]:
                 # Measured on PostgreSQL 13, 16, 17 and 18: ALTER PUBLICATION ... SET TABLE needs
                 # ownership of every table in the new list, also those already published.
@@ -323,8 +330,8 @@ def _publication_tables(ctx: Context, cfg) -> list[Finding]:
                     "not published",
                     "Debezium creates the publication without tables in no_tables mode and does "
                     "not add any, so the connector receives no change events.",
-                    f"ALTER PUBLICATION {name} ADD TABLE ...; after it is created, or use "
-                    "filtered mode.",
+                    f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE ...; after it is created, "
+                    "or use filtered mode.",
                 )
             ]
         if mode == "disabled":
@@ -383,7 +390,7 @@ def _publication_tables(ctx: Context, cfg) -> list[Finding]:
                         f"publication.autocreate.mode = {mode} never changes an existing "
                         "publication, and a pgoutput consumer only receives changes of published "
                         "tables, so no change event for this table will ever arrive.",
-                        f"ALTER PUBLICATION {name} ADD TABLE {t.qname};",
+                        f"ALTER PUBLICATION {quote_ident(name)} ADD TABLE {t.sql_name};",
                     )
                 )
     captured_oids = {t.oid for t in captured}
@@ -475,13 +482,15 @@ def _slot(ctx: Context, cfg) -> list[Finding]:
             finding(
                 ctx,
                 "CDC064",
-                "fail",
+                "warn",
                 name,
-                f"slot '{name}' is active: another process is already streaming from it",
-                "A slot can have one consumer at a time. A second connector, or a leftover "
-                "session, makes the start fail with 'replication slot is active'. If this is the "
-                "connector from this very file and it is running now, that is expected.",
-                "Stop the other consumer, or choose another slot.name for this connector.",
+                f"slot '{name}' is active: a process is streaming from it",
+                "A slot can have one consumer at a time. If the connector in this file is the "
+                "one running now, that is expected and nothing is wrong. If it is not, a second "
+                "connector or a leftover session holds the slot and this connector's start "
+                "fails with 'replication slot is active'.",
+                "Nothing to do if the connector in this file is the one running. Otherwise stop "
+                "the other consumer, or choose another slot.name for this connector.",
             )
         )
     if not findings:
@@ -542,8 +551,9 @@ def _failover_setting(ctx: Context, cfg) -> list[Finding]:
                 "slot.failover tells the connector whether to create the slot as a failover "
                 "slot; it does not alter a slot that exists, so this one is not synchronized to "
                 "standbys.",
-                f"Drop slot '{cfg.slot_name}' and let the connector recreate it (new snapshot or "
-                "a gap), or accept that this slot does not fail over.",
+                failover.enable_in_place_fix(cfg.slot_name)
+                + f" Dropping slot '{cfg.slot_name}' and letting the connector recreate it with "
+                "slot.failover = true is the last resort (new snapshot or a gap).",
             )
         ]
     if f["has_standbys"] and not want:

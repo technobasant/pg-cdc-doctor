@@ -6,7 +6,7 @@
   "forbid_output": [
     "DBZ-SECRET-9f3a71"
   ],
-  "description": "slot.name is already streaming to another consumer, so the connector cannot start.",
+  "description": "slot.name is already streaming: a warning, because it is expected when the connector in the file is the one running.",
   "background": [
     {
       "type": "recvlogical",
@@ -18,7 +18,13 @@
     "CDC064:dbz_slot"
   ],
   "severity": {
-    "CDC064:dbz_slot": "fail"
+    "CDC064:dbz_slot": "warn"
   },
-  "exit_code": 1
+  "exit_code": 0,
+  "detail_contains": {
+    "CDC064": "expected"
+  },
+  "fix_contains": {
+    "CDC064": "Nothing to do if the connector in this file is the one running"
+  }
 }

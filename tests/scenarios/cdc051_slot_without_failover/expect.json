@@ -17,5 +17,11 @@
   "must_not": [
     "CDC052",
     "CDC053"
-  ]
+  ],
+  "fix_contains": {
+    "CDC051": [
+      "ALTER_REPLICATION_SLOT cdc_slot ( FAILOVER true )",
+      "last resort"
+    ]
+  }
 }

@@ -13,6 +13,7 @@ from typing import Any
 import psycopg
 
 from ..model import Context, Finding
+from ..util import quote_ident
 from ._base import finding
 
 _STANDBY_SETTINGS = (
@@ -60,6 +61,18 @@ def facts(ctx: Context) -> dict[str, Any]:
 def _slot_list(value: str | None) -> list[str]:
     """synchronized_standby_slots is a comma separated list of slot names (identifiers)."""
     return [p.strip().strip('"') for p in (value or "").split(",") if p.strip().strip('"')]
+
+
+def enable_in_place_fix(slot: str) -> str:
+    """How to turn failover on for an existing slot without losing its position (measured on
+    PostgreSQL 17 and 18: failover becomes true, restart_lsn and confirmed_flush_lsn stay)."""
+    return (
+        "Enable failover on the existing slot, which keeps its position (PostgreSQL 17 and "
+        'later): psql "dbname=<db> replication=database" -c \'ALTER_REPLICATION_SLOT '
+        f"{quote_ident(slot)} ( FAILOVER true )'. The command waits while a consumer holds the "
+        "slot, so stop the consumer first. For a PostgreSQL subscription, disable it, run "
+        "ALTER SUBSCRIPTION <name> SET (failover = true), then enable it."
+    )
 
 
 def run(ctx: Context) -> list[Finding]:
@@ -137,11 +150,12 @@ def _primary(ctx: Context, f: dict[str, Any]) -> list[Finding]:
                     "The slot has failover = false, so it is never synchronized to the standby. "
                     "After a failover the promoted server has no such slot and the consumer "
                     "must take a new snapshot.",
-                    "Recreate the slot with failover = true: "
-                    "pg_create_logical_replication_slot(name, plugin, failover => true), or "
-                    "slot.failover = true in the Debezium connector (it creates the slot on "
-                    "first start), or failover = true on a PostgreSQL subscription. Drop the "
-                    "old slot only after the consumer has been moved to the new one.",
+                    enable_in_place_fix(s["slot_name"])
+                    + " Recreating the slot is the last resort, because the new slot has no "
+                    "position: pg_create_logical_replication_slot(name, plugin, failover => "
+                    "true), or slot.failover = true in the Debezium connector (it applies only "
+                    "when the connector creates the slot). Drop the old slot only after the "
+                    "consumer has been moved to the new one.",
                 )
             )
         if not off:
