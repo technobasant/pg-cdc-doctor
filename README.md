@@ -253,10 +253,15 @@ The tool sends only `SELECT` and `SHOW`. Two mechanisms enforce it, and a test c
 1. The session is opened with `default_transaction_read_only = on`, so the server refuses data and
    schema writes with SQLSTATE `25006`. It also sets `statement_timeout` and `lock_timeout`
    (default 10 s, `--statement-timeout`) and `application_name = pg-cdc-doctor`.
-2. Every statement goes through a guard that accepts one `SELECT` or `SHOW`, refuses a semicolon,
-   and refuses a deny-list of functions that change server state (slot creation and removal,
-   `pg_reload_conf`, `set_config`, `nextval`, large-object writes, `pg_terminate_backend`, and
-   others).
+2. Every statement goes through a guard. It accepts one `SELECT` or `SHOW`, refuses a semicolon,
+   and then checks every `name(` in the text against an allowlist of the functions and SQL
+   keywords the tool's own queries use (`pg_catalog.` is the only qualifier allowed). A function
+   that is not on the list is refused, whether or not anyone knows it to be dangerous, so a new
+   server function, an extension function or a user-defined function cannot get through. Things
+   that could hide a call from that scan are refused too: comments, a double-quoted name followed
+   by `(`, dollar quoting, `U&"..."` and `E'...'`. A longer deny-list (slot creation and removal,
+   `pg_reload_conf`, `pg_switch_wal`, `set_config`, `nextval`, advisory locks, `query_to_xml`,
+   large-object writes, `pg_terminate_backend`, and others) stays as a second layer.
 
 A test runs the whole tool against a database and compares the write counters and the slot list
 before and after.

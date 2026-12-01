@@ -150,7 +150,11 @@ def test_session_is_read_only_and_bounded(container):
             " current_setting('application_name') AS app"
         )
         assert row == {"ro": "on", "st": "2500ms", "app": "pg-cdc-doctor"}
+        # pg_sleep is not on the guard's allowlist, so this goes around Db.query on purpose: the
+        # point is that the server cancels anything that runs past the statement timeout.
         with pytest.raises(errors.QueryCanceled):
+            db.conn.execute("SELECT pg_sleep(10)")
+        with pytest.raises(ReadOnlyViolation):
             db.query("SELECT pg_sleep(10)")
     finally:
         db.close()
