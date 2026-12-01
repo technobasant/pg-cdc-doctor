@@ -23,7 +23,15 @@ from .connect import (
     scrub,
 )
 from .model import Options
-from .report import Report, parse_ignore, render_json, render_text, split_ignored
+from .report import (
+    Report,
+    parse_ignore,
+    render_json,
+    render_markdown,
+    render_prometheus,
+    render_text,
+    split_ignored,
+)
 from .util import parse_duration_ms, parse_size
 
 
@@ -62,8 +70,7 @@ def _seconds(text: str) -> float:
     return value
 
 
-# Formats that exist as a name but have no renderer yet; they exit 2 before connecting.
-_PLANNED_FORMATS = ("markdown", "prometheus")
+FORMATS = ("text", "json", "markdown", "prometheus")
 
 
 def parse_tables(text: str) -> tuple[tuple[str, str], ...]:
@@ -154,9 +161,15 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--slot", metavar="NAME", help="replication slot the consumer will use")
     c.add_argument(
         "--format",
-        choices=["text", "json", *_PLANNED_FORMATS],
+        choices=list(FORMATS),
         default="text",
-        help="report format (markdown and prometheus are not implemented yet)",
+        help="report format: text, json, markdown (GitHub step summary, PR comment) or "
+        "prometheus (node_exporter textfile collector, Pushgateway) (default: text)",
+    )
+    c.add_argument(
+        "--json-out",
+        metavar="FILE",
+        help="also write the JSON report to FILE (replaces an existing file), whatever --format is",
     )
     c.add_argument(
         "--ignore",
@@ -263,6 +276,9 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
             standby_target=standby_target,
             ignored=ignored,
         )
+        slots = ctx.facts.get("runtime_slots")
+        if slots:
+            report.metrics["runtime_slots"] = list(slots)
         if args.fix_sql:
             report.fix_script = fixsql.render(kept, ctx, filename=args.fix_sql)
     finally:
@@ -312,9 +328,6 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)  # argparse exits with 2 on usage errors
     if args.command == "explain":
         return explain(args.check_id)
-    if args.format in _PLANNED_FORMATS:
-        print(f"error: format {args.format} is not implemented yet", file=sys.stderr)
-        return 2
     if args.fix_sql and os.path.lexists(args.fix_sql):
         print(f"error: --fix-sql: {args.fix_sql} already exists; not overwriting", file=sys.stderr)
         return 2
@@ -340,8 +353,21 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.format == "json":
         print(render_json(report))
+    elif args.format == "markdown":
+        sys.stdout.write(render_markdown(report, verbose=args.verbose))
+    elif args.format == "prometheus":
+        sys.stdout.write(render_prometheus(report))
     else:
         print(render_text(report, verbose=args.verbose))
+    if args.json_out:
+        try:
+            with open(args.json_out, "w", encoding="utf-8") as fh:
+                fh.write(render_json(report) + "\n")
+        except OSError as exc:
+            print(
+                f"error: --json-out: cannot write {args.json_out}: {exc.strerror}", file=sys.stderr
+            )
+            return 2
     if report.fix_script is not None:
         try:
             _write_fix_script(args.fix_sql, report.fix_script)

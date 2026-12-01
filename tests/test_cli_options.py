@@ -51,7 +51,7 @@ def test_new_flag_values():
     assert a.format == "json"
 
 
-def test_format_offers_the_planned_names_too():
+def test_format_offers_all_four_names():
     for name in ("text", "json", "markdown", "prometheus"):
         assert parse("--format", name).format == name
 
@@ -100,17 +100,6 @@ def test_bad_values_are_usage_errors(argv, message, capsys):
 
 def test_sample_zero_is_the_point_in_time_check():
     assert parse("--sample", "0").sample == 0.0
-
-
-@pytest.mark.parametrize("fmt", ["markdown", "prometheus"])
-def test_planned_formats_exit_2_before_connecting(fmt, monkeypatch, capsys):
-    def no_connect(*a, **k):
-        raise AssertionError("must not connect")
-
-    monkeypatch.setattr(cli, "connect", no_connect)
-    assert cli.main(["check", "--format", fmt]) == 2
-    err = capsys.readouterr().err
-    assert f"format {fmt} is not implemented yet" in err
 
 
 # ------------------------------------------------------------------------------------ explain
