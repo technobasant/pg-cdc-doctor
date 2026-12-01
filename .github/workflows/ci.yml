@@ -103,3 +103,79 @@ jobs:
           uv pip install --python /tmp/wheel-check dist/*.whl
           /tmp/wheel-check/bin/pg-cdc-doctor --version
           /tmp/wheel-check/bin/pg-cdc-doctor check --help > /dev/null
+
+  # The composite action (action.yml at the repository root) against a throwaway PostgreSQL 17
+  # service container. No secret is involved: the password below belongs to a container that
+  # exists only for this job. A stock server has wal_level = replica, so CDC001 must fail the
+  # first run; the second run baselines CDC001 away and checks --fail-on warn and the outputs.
+  action:
+    name: GitHub Action (PostgreSQL 17 service)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stock server, default settings (must fail on CDC001)
+        id: stock
+        uses: ./
+        continue-on-error: true
+        with:
+          dsn: postgresql://postgres:postgres@localhost:5432/postgres
+          package: .
+          uv-version: ${{ env.UV_VERSION }}
+      - name: Baseline CDC001, fail on warn
+        id: baseline
+        uses: ./
+        continue-on-error: true
+        with:
+          dsn: postgresql://postgres:postgres@localhost:5432/postgres
+          package: .
+          uv-version: ${{ env.UV_VERSION }}
+          fail-on: warn
+          args: --ignore "CDC001" --consumer generic
+      - name: Step outcomes, outputs and JSON reports agree
+        env:
+          STOCK_OUTCOME: ${{ steps.stock.outcome }}
+          STOCK_CODE: ${{ steps.stock.outputs.exit-code }}
+          STOCK_JSON: ${{ steps.stock.outputs.json-file }}
+          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
+          BASELINE_CODE: ${{ steps.baseline.outputs.exit-code }}
+          BASELINE_JSON: ${{ steps.baseline.outputs.json-file }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          def report(name):
+              with open(os.environ[name + "_JSON"], encoding="utf-8") as fh:
+                  return json.load(fh)
+
+          stock = report("STOCK")
+          severity = {f["id"]: f["severity"] for f in stock["findings"]}
+          assert severity.get("CDC001") == "fail", severity
+          assert os.environ["STOCK_CODE"] == "1", os.environ["STOCK_CODE"]
+          assert os.environ["STOCK_OUTCOME"] == "failure", os.environ["STOCK_OUTCOME"]
+
+          base = report("BASELINE")
+          assert all(f["id"] != "CDC001" for f in base["findings"])
+          assert [i["id"] for i in base["ignored"]] == ["CDC001"], base["ignored"]
+          s = base["summary"]
+          want = 1 if s["fail"] + s["warn"] else 0
+          assert os.environ["BASELINE_CODE"] == str(want), (os.environ["BASELINE_CODE"], s)
+          want_outcome = "failure" if want else "success"
+          assert os.environ["BASELINE_OUTCOME"] == want_outcome, os.environ["BASELINE_OUTCOME"]
+          print("ok: stock run failed on CDC001; baseline run exit code follows --fail-on warn")
+          PY
