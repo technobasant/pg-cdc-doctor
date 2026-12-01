@@ -286,8 +286,9 @@ from being rewritten. That is why mechanism 2 exists, and why the tool does not 
 statement. A test confirms that the guard refuses both before they reach the server.
 
 The role you connect with decides what the tool can see. It needs `SELECT` on the captured tables
-(CDC007). Without `pg_read_all_stats` or superuser, other sessions' transactions are not visible in
-`pg_stat_activity`, and CDC009 then reports that as `info` instead of looking for long transactions.
+(CDC007). Without `pg_read_all_stats` or superuser, other sessions' transactions are hidden in
+`pg_stat_activity`: CDC009 still warns about the long transactions it can see (those of the same
+role or of roles it is a member of) and adds an `info` finding that it could not look at the rest.
 
 ## The evidence
 

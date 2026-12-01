@@ -122,13 +122,17 @@ CHECKS: dict[str, dict[str, str]] = {
         "area": "server",
         "severity": "warn (info when other sessions are not visible)",
         "name": "long-running transactions",
-        "what": "Client transactions open longer than --long-xact-minutes (default 15) in "
-        "pg_stat_activity. Only the count and the oldest age are reported, never query text or "
-        "user names.",
-        "why": "Slot creation and the consistent snapshot wait for transactions that were open "
-        "when they started, so one long transaction delays or stalls connector first start. "
-        "A role that is not superuser and not in pg_read_all_stats cannot see other sessions' "
-        "transactions: the check then reports that it could not look, as info.",
+        "what": "Transactions that have been assigned a transaction ID (backend_xid in "
+        "pg_stat_activity) and have been open longer than --long-xact-minutes (default 15). Only "
+        "the count and the oldest age are reported, never query text or user names.",
+        "why": "Slot creation and its consistent snapshot wait for every transaction that has an "
+        "ID and was open when they started, so one that has written something and stays open "
+        "delays or stalls connector first start. A transaction that has only read has no ID: "
+        "a scenario on 13-18 leaves `BEGIN; SELECT 1;` open past the threshold and "
+        "pg_create_logical_replication_slot returns at once, so it is not counted. A role that "
+        "is not superuser and not in pg_read_all_stats cannot see other sessions' transactions: "
+        "the tool still warns about the ones it can see (sessions of its own role or of roles it "
+        "is a member of) and adds an info finding that it could not look at the rest.",
         "fix": "Wait for or end the long transactions before creating the slot; investigate why "
         "they stay open.",
         "versions": "13-18",

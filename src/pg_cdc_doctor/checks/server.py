@@ -247,12 +247,18 @@ def _long_xacts(ctx: Context) -> list[Finding]:
         " FROM pg_roles WHERE rolname = current_user"
     )["ok"]
     minutes = ctx.opts.long_xact_minutes
+    # Only sessions that have been assigned a transaction ID (backend_xid) are counted: creating a
+    # logical slot waits for the transactions listed in the running-transactions record, and a
+    # transaction that has only read (BEGIN; SELECT 1) has no ID and is not in it (measured on 13
+    # to 18, scenario cdc009_read_only_xact_not_flagged). No backend_type filter: an XID held by
+    # a logical replication apply worker delays slot creation exactly like a client session does,
+    # and autovacuum and the other background processes hold none while they run.
     row = ctx.db.one(
         "SELECT count(*) FILTER (WHERE clock_timestamp() - xact_start"
         "                         > make_interval(secs => %s::float8))::int AS n_long,"
         " max(extract(epoch FROM clock_timestamp() - xact_start))::float8 AS oldest_s"
         " FROM pg_stat_activity"
-        " WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()"
+        " WHERE backend_xid IS NOT NULL AND pid <> pg_backend_pid()"
         " AND xact_start IS NOT NULL",
         (minutes * 60.0,),
     )
@@ -264,11 +270,13 @@ def _long_xacts(ctx: Context) -> list[Finding]:
                 "CDC009",
                 "warn",
                 "pg_stat_activity",
-                f"{row['n_long']} transaction(s) open longer than {minutes:g} min; "
-                f"oldest {format_age(row['oldest_s'])}",
-                "Creating a logical slot and the consistent snapshot wait for transactions that "
-                "were open when they started, so a long transaction delays or stalls first start. "
-                "Only the count and the oldest age are reported.",
+                f"{row['n_long']} transaction(s) with a transaction ID open longer than "
+                f"{minutes:g} min; oldest {format_age(row['oldest_s'])}",
+                "Creating a logical slot and its consistent snapshot wait for every transaction "
+                "that has been assigned a transaction ID and was open when they started, so one "
+                "that has written something and stays open delays or stalls first start. A "
+                "transaction that has only read has no ID, does not delay slot creation and is "
+                "not counted. Only the count and the oldest age are reported.",
                 "Wait for or end the long transactions before the connector first starts, and "
                 "find out why they stay open.",
             )
@@ -280,7 +288,7 @@ def _long_xacts(ctx: Context) -> list[Finding]:
                 "CDC009",
                 "ok",
                 "pg_stat_activity",
-                f"no transaction open longer than {minutes:g} min",
+                f"no transaction with an ID open longer than {minutes:g} min",
             )
         )
     if not can_see:
@@ -291,9 +299,10 @@ def _long_xacts(ctx: Context) -> list[Finding]:
                 "info",
                 "visibility",
                 "cannot see other sessions' transactions with this role",
-                "pg_stat_activity hides other sessions' xact_start from roles that are neither "
-                "superuser nor members of pg_read_all_stats, so long transactions of other "
-                "sessions may be missing from this check.",
+                "pg_stat_activity hides other sessions' xact_start and backend_xid from roles that "
+                "are neither superuser nor members of pg_read_all_stats (sessions of the same "
+                "role or of roles it is a member of stay visible and are still counted), so long "
+                "transactions of other sessions may be missing from this check.",
                 "Run the check as a role with pg_read_all_stats.",
             )
         )

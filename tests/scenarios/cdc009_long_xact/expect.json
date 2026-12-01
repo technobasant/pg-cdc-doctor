@@ -1,5 +1,5 @@
 {
-  "description": "A background connection holds a transaction open past the 0.02 minute threshold.",
+  "description": "A background connection holds a transaction with an ID open past the 0.02 minute threshold; slot creation really does wait for it (cancelled by a 3 s statement_timeout).",
   "args": [
     "--long-xact-minutes",
     "0.02"
@@ -19,5 +19,14 @@
   ],
   "severity": {
     "CDC009:pg_stat_activity": "warn"
-  }
+  },
+  "consequence": [
+    {
+      "sql": "SET statement_timeout = '3s'"
+    },
+    {
+      "sql": "SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')",
+      "error_contains": "statement timeout"
+    }
+  ]
 }

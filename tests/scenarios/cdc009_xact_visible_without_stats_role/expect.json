@@ -1,0 +1,27 @@
+{
+  "description": "Without superuser or pg_read_all_stats the tool still warns about a long transaction of its own role, and adds the info finding that other sessions may be hidden.",
+  "args": [
+    "--long-xact-minutes",
+    "0.02"
+  ],
+  "roles": [
+    "cdc009_user"
+  ],
+  "run_as": "cdc009_user",
+  "background": [
+    {
+      "type": "session",
+      "user": "cdc009_user",
+      "open_xact": true,
+      "hold_seconds": 3
+    }
+  ],
+  "must": [
+    "CDC009:pg_stat_activity",
+    "CDC009:visibility"
+  ],
+  "severity": {
+    "CDC009:pg_stat_activity": "warn",
+    "CDC009:visibility": "info"
+  }
+}

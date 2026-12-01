@@ -36,7 +36,10 @@ expect.json keys (all optional except must):
   run_as          role the tool connects as (password "pw"); created by setup.sql
   roles           roles setup.sql creates, dropped at teardown (roles are cluster-wide)
   background      sessions kept open while the tool runs: recvlogical, receivewal, session
-  consequence     statements run as superuser after the tool: {"sql", "error_contains" | "ok"};
+                  (session: "sql", "open_xact", "assign_xid": false for BEGIN; SELECT 1 without a
+                  transaction ID, "user" to connect as a role from setup.sql, "hold_seconds")
+  consequence     statements run as superuser after the tool: {"sql", "error_contains" | "ok",
+                  optional "max_seconds"};
                   {"sleep": seconds}; {"query": "SELECT ...", "contains": "text"} checks the first
                   column of the first row on the primary
   title_contains/detail_contains/fix_contains  {"CDC001": "text" | ["a", "b"]}
@@ -376,12 +379,22 @@ def _start_background(c: Container, db: str, specs: list[dict[str, Any]], held: 
                 "a walsender row in pg_stat_replication",
             )
         elif kind == "session":
-            conn = c.connect(db, autocommit=not spec.get("open_xact", False))
+            as_user = spec.get("user")
+            conn = c.connect(
+                db,
+                user=as_user or "postgres",
+                password=ROLE_PW if as_user else SUPER_PW,
+                autocommit=not spec.get("open_xact", False),
+            )
             held.append(conn)
             if spec.get("sql"):
                 conn.execute(spec["sql"])
             if spec.get("open_xact"):
-                conn.execute("SELECT txid_current()")
+                # BEGIN; SELECT 1 holds a transaction open without a transaction ID; asking for
+                # the ID (the default) is what makes slot creation wait for it.
+                conn.execute(
+                    "SELECT txid_current()" if spec.get("assign_xid", True) else "SELECT 1"
+                )
             time.sleep(float(spec.get("hold_seconds", 0)))
         else:
             raise RuntimeError(f"unknown background type {kind}")
@@ -504,11 +517,15 @@ def run_consequences(c: Container, db: str, items: list[dict[str, Any]]) -> list
                 out.append({"sql": item["query"], "error": None, "problem": problem, "value": text})
                 continue
             error = None
+            started = time.time()
             try:
                 conn.execute(item["sql"])
             except psycopg.Error as exc:
                 error = str(exc).strip()
+            elapsed = time.time() - started
             problem = ""
+            if "max_seconds" in item and elapsed > item["max_seconds"]:
+                problem = f"{item['sql']} took {elapsed:.1f} s, more than {item['max_seconds']} s"
             if "error_contains" in item:
                 if error is None:
                     problem = f"consequence did not fail: {item['sql']}"
@@ -516,7 +533,14 @@ def run_consequences(c: Container, db: str, items: list[dict[str, Any]]) -> list
                     problem = f"consequence error {error!r} lacks {item['error_contains']!r}"
             elif error is not None:
                 problem = f"consequence should have succeeded: {item['sql']} -> {error}"
-            out.append({"sql": item["sql"], "error": error, "problem": problem})
+            out.append(
+                {
+                    "sql": item["sql"],
+                    "error": error,
+                    "problem": problem,
+                    "seconds": round(elapsed, 2),
+                }
+            )
     return out
 
 
