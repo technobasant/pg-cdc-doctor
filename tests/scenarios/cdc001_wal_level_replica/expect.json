@@ -1,9 +1,10 @@
 {
-  "description": "wal_level = replica, no managed service detected.",
+  "description": "wal_level = replica, no managed service detected. PostgreSQL 19 treats replica differently (a warn): see cdc001_pg19_replica_*.",
   "exit_code": 1,
   "fix_contains": {
     "CDC001": "none was detected"
   },
+  "max_version": 18,
   "must": [
     "CDC001:wal_level"
   ],

@@ -76,5 +76,5 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 testpaths = ["tests"]
 addopts = "-m 'not pg'"
 markers = [
-    "pg: runs real PostgreSQL servers in docker (PG_VERSIONS selects majors, default 13-18)",
+    "pg: runs real PostgreSQL servers in docker (PG_VERSIONS selects majors, default 13-19)",
 ]

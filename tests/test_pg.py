@@ -1,6 +1,6 @@
 """Scenario corpus against real PostgreSQL servers (Docker). Run with: pytest -m pg
 
-PG_VERSIONS (default "13 14 15 16 17 18") picks the plain postgres:<major> images. Every scenario
+PG_VERSIONS (default "13 14 15 16 17 18 19") picks the plain postgres:<major> images. Every scenario
 in tests/scenarios runs against every version it applies to; the results are computed once per
 session by harness.run_matrix and each (version, scenario) pair is asserted separately.
 """

@@ -36,6 +36,107 @@ _MANAGED_FIX = {
 }
 
 
+def _managed_fix_suffix(ctx: Context) -> str:
+    """The managed-service part of the CDC001 fix: what was detected, or the list of knobs."""
+    db = ctx.db
+    has_rds = bool(db.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_superuser'"))
+    # current_setting(name, true) also sees settings pg_settings does not list.
+    probed = {
+        r["name"]: r["val"]
+        for r in db.query(
+            "SELECT n AS name, current_setting(n, true) AS val FROM unnest(%s::text[]) AS n",
+            (list(MANAGED_PROBES),),
+        )
+        if r["val"] is not None
+    }
+    managed = detect_managed({**ctx.settings, **probed}, has_rds)
+    hints = " ".join(_MANAGED_FIX[m] for m in managed)
+    if hints:
+        return " " + hints + " Managed-service detection is best-effort."
+    return (
+        " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
+        "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
+        "none was detected here."
+    )
+
+
+def _replica_on_19(ctx: Context) -> Finding:
+    """wal_level = replica on PostgreSQL 19: decoding is on only while a logical slot exists.
+
+    Measured on 19.0: effective_wal_level reads 'replica' with no logical slot and 'logical' from
+    the moment pg_create_logical_replication_slot() returns; a pgoutput slot decodes; after the
+    last logical slot is dropped it falls back to 'replica' within milliseconds on an idle server.
+    """
+    effective = ctx.settings.get("effective_wal_level", "")
+    if effective == "logical":
+        state = (
+            "effective_wal_level is 'logical' right now, because a logical replication slot exists."
+        )
+    elif effective:
+        state = (
+            f"effective_wal_level is '{effective}' right now: no logical replication slot "
+            "exists, so logical decoding is off and the server writes no logical-level WAL."
+        )
+    else:
+        state = "effective_wal_level could not be read."
+    detail = (
+        f"wal_level = 'replica'. {state} PostgreSQL 19 switches logical decoding on when the "
+        "first logical slot is created, so a connector can still create its slot. It switches "
+        "logical decoding off again, asynchronously, after the last logical slot is dropped or "
+        "invalidated, and that invalidates logical slots on standbys. A connector or tool that "
+        "checks wal_level itself may refuse to start; connector documentation lists "
+        "wal_level = logical as a prerequisite."
+    )
+    fix = (
+        "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
+        "postgresql.conf) and restart PostgreSQL, so logical decoding stays on whether or not a "
+        "logical slot exists." + _managed_fix_suffix(ctx)
+    )
+    return finding(
+        ctx,
+        "CDC001",
+        "warn",
+        "wal_level",
+        "wal_level is replica: logical decoding runs only while a logical slot exists",
+        detail,
+        fix,
+    )
+
+
+def wal_level_finding(ctx: Context) -> Finding:
+    """CDC001. PostgreSQL 19 no longer needs wal_level = logical to decode: see _replica_on_19."""
+    wal_level = ctx.settings.get("wal_level", "")
+    if wal_level == "logical":
+        return finding(ctx, "CDC001", "ok", "wal_level", "wal_level is logical")
+    if ctx.major >= 19 and wal_level == "replica":
+        return _replica_on_19(ctx)
+    fix = (
+        "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
+        "postgresql.conf) and restart PostgreSQL." + _managed_fix_suffix(ctx)
+    )
+    if ctx.major >= 19:  # only 'minimal' is left on 19
+        detail = (
+            "A replication slot needs wal_level = replica or higher; with 'minimal' a logical "
+            "replication slot cannot be created and no CDC consumer can start. "
+            "wal_level = logical is the setting that keeps logical decoding on permanently. "
+            "Changing it needs a restart."
+        )
+    else:
+        detail = (
+            "Logical decoding needs wal_level = logical; a logical replication slot cannot "
+            "be created and no CDC consumer can start. Changing it needs a restart."
+        )
+    return finding(
+        ctx,
+        "CDC001",
+        "fail",
+        "wal_level",
+        f"wal_level is '{wal_level}', not 'logical'",
+        detail,
+        fix,
+    )
+
+
 def version_findings(ctx: Context) -> list[Finding]:
     if ctx.ver_num < 130000:
         return [
@@ -65,46 +166,7 @@ def run(ctx: Context) -> list[Finding]:
     out = version_findings(ctx)
 
     # CDC001
-    wal_level = s.get("wal_level", "")
-    if wal_level != "logical":
-        has_rds = bool(db.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_superuser'"))
-        # current_setting(name, true) also sees settings pg_settings does not list.
-        probed = {
-            r["name"]: r["val"]
-            for r in db.query(
-                "SELECT n AS name, current_setting(n, true) AS val FROM unnest(%s::text[]) AS n",
-                (list(MANAGED_PROBES),),
-            )
-            if r["val"] is not None
-        }
-        managed = detect_managed({**s, **probed}, has_rds)
-        hints = " ".join(_MANAGED_FIX[m] for m in managed)
-        fix = (
-            "Set wal_level = logical (ALTER SYSTEM SET wal_level = 'logical', or in "
-            "postgresql.conf) and restart PostgreSQL."
-        )
-        if hints:
-            fix += " " + hints + " Managed-service detection is best-effort."
-        else:
-            fix += (
-                " On managed services the knob differs (RDS/Aurora: rds.logical_replication = 1; "
-                "Cloud SQL: cloudsql.logical_decoding; Azure Flexible: wal_level parameter); "
-                "none was detected here."
-            )
-        out.append(
-            finding(
-                ctx,
-                "CDC001",
-                "fail",
-                "wal_level",
-                f"wal_level is '{wal_level}', not 'logical'",
-                "Logical decoding needs wal_level = logical; a logical replication slot cannot "
-                "be created and no CDC consumer can start. Changing it needs a restart.",
-                fix,
-            )
-        )
-    else:
-        out.append(finding(ctx, "CDC001", "ok", "wal_level", "wal_level is logical"))
+    out.append(wal_level_finding(ctx))
 
     # CDC002
     max_slots = int(s["max_replication_slots"])

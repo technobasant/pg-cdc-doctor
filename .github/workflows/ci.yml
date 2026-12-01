@@ -61,7 +61,7 @@ jobs:
       - run: uv run pytest -q # pyproject.toml deselects the pg marker
 
   # The scenario corpus against real servers, one PostgreSQL major per job. tests/harness.py
-  # starts plain postgres:<major> containers; on 17 and 18 it also builds primary + standby
+  # starts plain postgres:<major> containers; on 17, 18 and 19 it also builds primary + standby
   # pairs for the failover scenarios. PG_VERSIONS names the major to run.
   pg:
     name: Scenarios (PostgreSQL ${{ matrix.pg }})
@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pg: ["13", "14", "15", "16", "17", "18"]
+        pg: ["13", "14", "15", "16", "17", "18", "19"]
     env:
       PG_VERSIONS: ${{ matrix.pg }}
     steps:
