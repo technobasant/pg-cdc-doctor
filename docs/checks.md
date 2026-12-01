@@ -84,6 +84,33 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/release.html>
 
+## Managed service
+
+### CDC011: managed service detected
+
+- **Severity:** info
+- **What it means:** The server is a managed PostgreSQL service (RDS, Aurora, Cloud SQL, AlloyDB, Azure, Neon, Supabase, Crunchy, Aiven or DigitalOcean).
+- **Why it matters for CDC:** Managed services change how CDC prerequisites are set and which statements are allowed.
+- **Fix:** Use the service-specific settings named in the other findings.
+- **Versions:** 13-19
+
+### CDC012: managed-service CDC risk
+
+- **Severity:** warn (per risk)
+- **What it means:** A known CDC limitation of the detected managed service applies to this server.
+- **Why it matters for CDC:** Managed services restrict replication settings, slot handling or failover in ways that can break a consumer.
+- **Fix:** Follow the service-specific fix named in the finding.
+- **Versions:** 13-19
+
+### CDC013: DSN goes through a connection pooler
+
+- **Severity:** warn
+- **What it means:** The connection looks like it goes through a pooler (for example PgBouncer or a managed pooler endpoint).
+- **Why it matters for CDC:** A logical consumer needs a direct replication connection; a pooler cannot carry the replication protocol.
+- **Fix:** Connect the consumer to the database directly, not through the pooler.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/protocol-replication.html>
+
 ## Role
 
 ### CDC006: connecting role cannot replicate
@@ -142,6 +169,62 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
 
+## Runtime health
+
+### CDC014: idle_replication_slot_timeout can invalidate the consumer's slot (18+)
+
+- **Severity:** warn
+- **What it means:** idle_replication_slot_timeout is set to a value shorter than the consumer may stay offline.
+- **Why it matters for CDC:** A slot idle for longer than the timeout is invalidated and the consumer must re-snapshot.
+- **Fix:** Set idle_replication_slot_timeout to 0 or to more than the consumer's longest planned downtime.
+- **Versions:** 18-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-IDLE-REPLICATION-SLOT-TIMEOUT>
+
+### CDC024: slot invalidated or conflicting
+
+- **Severity:** fail (per slot)
+- **What it means:** A logical slot has an invalidation_reason or is conflicting.
+- **Why it matters for CDC:** An invalidated slot cannot be read again: the consumer has lost its position.
+- **Fix:** Drop the slot, let the consumer create a new one and re-snapshot, and remove the cause.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
+
+### CDC025: slot pins xmin/catalog_xmin (vacuum and wraparound)
+
+- **Severity:** warn/fail (per slot)
+- **What it means:** A slot's xmin or catalog_xmin is old, which holds back vacuum.
+- **Why it matters for CDC:** A pinned xmin stops cleanup of dead rows and catalog rows and can lead to transaction ID wraparound.
+- **Fix:** Get the consumer reading again, or drop the slot if nobody needs it.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-replication-slots.html>
+
+### CDC026: decoding spills to disk
+
+- **Severity:** warn/info (per slot)
+- **What it means:** A slot's pg_stat_replication_slots counters show decoded transactions spilled to disk.
+- **Why it matters for CDC:** Spilling slows decoding and means transactions exceed logical_decoding_work_mem.
+- **Fix:** Raise logical_decoding_work_mem or split large transactions.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/view-pg-stat-replication-slots.html>
+
+### CDC027: WAL retention budget in hours vs the consumer
+
+- **Severity:** info/warn
+- **What it means:** The WAL the slot can retain (max_slot_wal_keep_size) covers fewer hours of writes than the consumer's tolerated downtime.
+- **Why it matters for CDC:** If the consumer is down longer than the budget allows, its slot is invalidated.
+- **Fix:** Size max_slot_wal_keep_size to the WAL written during the longest tolerated downtime.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-SLOT-WAL-KEEP-SIZE>
+
+### CDC029: decoding from a standby
+
+- **Severity:** fail/warn
+- **What it means:** --dsn points at a standby (the server is in recovery) and a logical consumer would decode from it.
+- **Why it matters for CDC:** Logical decoding on a standby needs PostgreSQL 16 or later, hot_standby_feedback and a primary that can serve it.
+- **Fix:** Decode from the primary, or meet the standby requirements and check the consumer supports it.
+- **Versions:** 16-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html>
+
 ## Tables
 
 ### CDC030: no primary key and replica identity DEFAULT
@@ -198,6 +281,15 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 
+### CDC038: initial snapshot size
+
+- **Severity:** info
+- **What it means:** The captured tables hold this much data, which the consumer's initial snapshot has to read.
+- **Why it matters for CDC:** The size drives snapshot duration and the WAL that piles up behind the slot while it runs.
+- **Fix:** Plan the snapshot window and the slot's WAL budget for this volume.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-DBSIZE>
+
 ### CDC045: generated columns
 
 - **Severity:** info (per table)
@@ -206,6 +298,80 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Fix:** Compute the value downstream, or on PostgreSQL 18 set publish_generated_columns = stored on the publication.
 - **Versions:** 13-18 (publish_generated_columns: 18)
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/ddl-generated-columns.html>
+
+### CDC077: large objects are not replicated
+
+- **Severity:** warn (per table)
+- **What it means:** A captured table has columns that reference large objects (oid, lo) or the database has large objects.
+- **Why it matters for CDC:** Logical replication does not carry large object contents, so the target receives only the references.
+- **Fix:** Store the data in bytea columns, or replicate large objects by another route.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-restrictions.html>
+
+## Consumer fit
+
+### CDC016: worker settings below the consumer's rule
+
+- **Severity:** warn
+- **What it means:** A worker-related server setting (max_replication_slots, max_wal_senders, max_worker_processes) is below what the selected --consumer profile requires.
+- **Why it matters for CDC:** Some consumers (for example AWS DMS) document a minimum for these settings and fail or stall below it.
+- **Fix:** Raise the setting named in the finding to the consumer's documented minimum.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-WAL-SENDERS>
+
+### CDC017: consumer does not support this PostgreSQL version
+
+- **Severity:** fail
+- **What it means:** The server's major version is outside the range the selected --consumer profile supports.
+- **Why it matters for CDC:** A consumer outside its supported range may fail to connect or decode, or run unsupported.
+- **Fix:** Use a PostgreSQL major the consumer supports, or a consumer release that supports this one.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication.html>
+
+### CDC036: replica identity does not meet the consumer
+
+- **Severity:** fail (per table)
+- **What it means:** A captured table's REPLICA IDENTITY is not one the selected --consumer profile works with.
+- **Why it matters for CDC:** The consumer cannot build correct update and delete events without the identity it requires.
+- **Fix:** Change the table's replica identity to one the consumer accepts.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-REPLICA-IDENTITY>
+
+### CDC037: consumer needs a primary key
+
+- **Severity:** fail (per table)
+- **What it means:** A captured table has no primary key and the selected --consumer profile requires one.
+- **Why it matters for CDC:** The consumer uses the primary key to apply changes and cannot replicate the table without it.
+- **Fix:** Add a primary key to the table.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS>
+
+### CDC039: TRUNCATE handling of the consumer
+
+- **Severity:** warn
+- **What it means:** The publication publishes TRUNCATE and the selected --consumer profile errors on it or ignores it.
+- **Why it matters for CDC:** A consumer that stops on, or silently skips, TRUNCATE leaves the target out of step with the source.
+- **Fix:** Remove truncate from the publication's publish list, or handle TRUNCATE downstream.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
+
+### CDC046: publish_via_partition_root vs the consumer
+
+- **Severity:** fail
+- **What it means:** The publication's publish_via_partition_root setting contradicts what the selected --consumer profile requires.
+- **Why it matters for CDC:** The consumer receives changes under the wrong table names and cannot map them to its target.
+- **Fix:** Set publish_via_partition_root as the consumer requires.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
+
+### CDC047: FOR ALL TABLES / TABLES IN SCHEMA vs the consumer
+
+- **Severity:** fail
+- **What it means:** The publication is FOR ALL TABLES or FOR TABLES IN SCHEMA and the selected --consumer profile does not accept that.
+- **Why it matters for CDC:** The consumer needs an explicit table list and fails or captures tables it should not.
+- **Fix:** Publish an explicit list of tables with FOR TABLE.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 
 ## Publication
 
@@ -411,6 +577,145 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 - **Fix:** Set heartbeat.interval.ms to a positive value, for example 10000.
 - **Versions:** Debezium 3.7; PostgreSQL 13-18
 - **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-heartbeat-interval-ms>
+
+### CDC067: heartbeat.action.query table missing or not writable/published
+
+- **Severity:** warn
+- **What it means:** With --debezium: heartbeat.action.query names a table that is missing, not writable by the connector's role, or not in the publication.
+- **Why it matters for CDC:** The heartbeat statement fails or its change never reaches the connector, so the slot does not advance on a quiet database.
+- **Fix:** Create the heartbeat table, grant the connector's role write access and add it to the publication.
+- **Versions:** Debezium 3.7; PostgreSQL 13-19
+- **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-heartbeat-action-query>
+
+### CDC068: signal.data.collection table wrong (missing, columns, not captured)
+
+- **Severity:** fail
+- **What it means:** With --debezium: signal.data.collection names a table that is missing, lacks the id, type and data columns, or is not captured.
+- **Why it matters for CDC:** Signals (ad hoc and incremental snapshots) never reach the connector, or are rejected.
+- **Fix:** Create the signal table with the id, type and data columns and include it in the captured tables.
+- **Versions:** Debezium 3.7; PostgreSQL 13-19
+- **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-property-signal-data-collection>
+
+### CDC069: incremental snapshot needs a primary key or surrogate key
+
+- **Severity:** warn (per table)
+- **What it means:** With --debezium: a captured table has no primary key and no message.key.columns surrogate key.
+- **Why it matters for CDC:** Incremental snapshots chunk a table by its key and cannot run without one.
+- **Fix:** Add a primary key, or set the connector's message.key.columns for the table.
+- **Versions:** Debezium 3.7; PostgreSQL 13-19
+- **Debezium docs:** <https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-incremental-snapshots>
+
+## Kafka Connect
+
+### CDC080: Kafka Connect unreachable or connector not found
+
+- **Severity:** fail
+- **What it means:** With --connect-url: the Connect REST API does not answer, or --connector names no connector.
+- **Why it matters for CDC:** Nothing else about the running connector can be checked, and the pipeline may be down.
+- **Fix:** Check the URL, the Connect cluster's health and the connector name.
+- **Versions:** 13-19
+- **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
+
+### CDC081: connector or task not RUNNING
+
+- **Severity:** fail/warn
+- **What it means:** The connector or one of its tasks is in the FAILED, PAUSED or UNASSIGNED state.
+- **Why it matters for CDC:** A connector that is not running does not read its slot, so WAL accumulates on the server.
+- **Fix:** Read the task's trace on the Connect REST API, fix the cause and restart the task.
+- **Versions:** 13-19
+- **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
+
+### CDC082: committed offset is behind the slot (gap) / slot missing with offsets
+
+- **Severity:** fail
+- **What it means:** The connector's committed offset is older than the slot's position, or the slot is gone while offsets exist.
+- **Why it matters for CDC:** Changes between the offset and the slot's position are lost: the topic has a silent gap.
+- **Fix:** Re-snapshot the affected tables, and stop the slot being recreated outside the connector.
+- **Versions:** 13-19
+- **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
+
+### CDC083: slot shared, orphaned, or consumed by no connector
+
+- **Severity:** warn/info
+- **What it means:** A logical slot is used by more than one connector, or by none of the connectors on the Connect cluster.
+- **Why it matters for CDC:** A shared slot loses changes between its readers; an orphaned slot retains WAL for nobody.
+- **Fix:** Give each connector its own slot, and drop slots no connector reads.
+- **Versions:** 13-19
+- **Documentation:** <https://kafka.apache.org/documentation/#connect_rest>
+
+## Native logical replication
+
+### CDC070: subscriber worker and origin capacity
+
+- **Severity:** fail/warn
+- **What it means:** The subscriber's max_logical_replication_workers, max_sync_workers_per_subscription or max_replication_slots is too low for its subscriptions.
+- **Why it matters for CDC:** Subscriptions and table syncs wait for a free worker and stall.
+- **Fix:** Raise the subscriber's worker and replication origin settings.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-config.html>
+
+### CDC071: published table or column missing on the subscriber
+
+- **Severity:** fail (per table)
+- **What it means:** A table or column the publication sends does not exist on the subscriber.
+- **Why it matters for CDC:** Apply fails with a missing relation or column error and the subscription retries forever.
+- **Fix:** Create the missing table or column on the subscriber.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-subscription.html>
+
+### CDC072: subscriber table lacks the replica identity key
+
+- **Severity:** warn (per table)
+- **What it means:** A subscriber table has no primary key or replica identity matching the publisher's.
+- **Why it matters for CDC:** The apply worker cannot find the row to update or delete.
+- **Fix:** Give the subscriber table a primary key or a matching replica identity.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-subscription.html>
+
+### CDC073: sequences not synchronized
+
+- **Severity:** warn/info
+- **What it means:** Sequences on the subscriber are behind those on the publisher.
+- **Why it matters for CDC:** Logical replication does not carry sequence values before PostgreSQL 19, so inserts after a cutover collide.
+- **Fix:** Synchronize the sequences before the cutover (PostgreSQL 19: ALTER SUBSCRIPTION ... REFRESH SEQUENCES).
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-restrictions.html>
+
+### CDC074: subscription state, apply/sync errors, conflicts
+
+- **Severity:** fail/warn
+- **What it means:** A subscription is disabled, has failed apply or sync workers, or has logged conflicts.
+- **Why it matters for CDC:** The subscriber is not catching up and the publisher's slot retains WAL.
+- **Fix:** Read the subscription's error in pg_stat_subscription_stats and the subscriber's log, then fix the cause.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/monitoring-stats.html#MONITORING-PG-STAT-SUBSCRIPTION>
+
+### CDC075: subscription's slot on the publisher
+
+- **Severity:** fail/warn
+- **What it means:** The slot a subscription names is missing, inactive or invalidated on the publisher.
+- **Why it matters for CDC:** A subscription without its slot cannot stream and must be recreated.
+- **Fix:** Recreate the slot or the subscription and re-sync.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-subscription.html#LOGICAL-REPLICATION-SUBSCRIPTION-SLOT>
+
+### CDC078: subscription failover vs publisher standby (17+)
+
+- **Severity:** warn
+- **What it means:** A subscription's failover option does not match whether the publisher has a physical standby.
+- **Why it matters for CDC:** After a publisher failover a subscription without failover finds no slot on the new primary.
+- **Fix:** Enable failover on the subscription and set synchronized_standby_slots on the publisher.
+- **Versions:** 17-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-failover.html>
+
+### CDC079: cutover readiness summary
+
+- **Severity:** ok/fail
+- **What it means:** A summary of whether the subscriber is caught up and ready for a cutover.
+- **Why it matters for CDC:** A cutover while the subscriber lags, or with unsynchronized sequences, loses or duplicates data.
+- **Fix:** Resolve the findings above, then repeat the check immediately before the cutover.
+- **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-upgrade.html>
 
 ## Version notes
 

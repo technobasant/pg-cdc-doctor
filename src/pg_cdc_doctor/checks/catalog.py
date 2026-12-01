@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from ..model import AREAS
+from . import (
+    catalog_connect,
+    catalog_native,
+    catalog_profiles,
+    catalog_runtime,
+    catalog_service,
+)
+
 PG_DOCS = "https://www.postgresql.org/docs"
 DEBEZIUM_DOCS = "https://debezium.io/documentation/reference/3.7/connectors/postgresql.html"
 
@@ -716,13 +727,26 @@ SOURCES: list[str] = [
 ]
 
 
-def docs_url(cid: str, major: int) -> str:
-    """Debezium checks link to the Debezium 3.7 page; all others to the server's PostgreSQL docs."""
+def docs_url(cid: str, major: int | None = None) -> str:
+    """The documentation page of a check.
+
+    Debezium checks link to the Debezium 3.7 page. A `page` that is a full https URL is used as
+    is (Kafka Connect and other non-PostgreSQL pages). Otherwise the PostgreSQL docs of the
+    server's major version (`major=None`: the current docs). An entry without a page gives "".
+    """
     entry = CHECKS[cid]
     if "debezium" in entry:
         return f"{DEBEZIUM_DOCS}#{entry['debezium']}"
-    page = entry.get("page_18", entry["page"]) if major >= 18 else entry["page"]
-    return f"{PG_DOCS}/{major}/{page}"
+    page = (
+        entry.get("page_18", entry.get("page", ""))
+        if (major is None or major >= 18)
+        else entry.get("page", "")
+    )
+    if not page:
+        return ""
+    if page.startswith("https://"):
+        return page
+    return f"{PG_DOCS}/{'current' if major is None else major}/{page}"
 
 
 def render_checks_md() -> str:
@@ -762,16 +786,7 @@ def render_checks_md() -> str:
         "`password` or `secret`) is ever printed.",
         "",
     ]
-    areas = [
-        ("server", "Server"),
-        ("role", "Role"),
-        ("slots", "Replication slots"),
-        ("tables", "Tables"),
-        ("publication", "Publication"),
-        ("failover", "Failover and standby"),
-        ("debezium", "Debezium config"),
-    ]
-    for area, heading in areas:
+    for area, heading in AREAS:
         lines += [f"## {heading}", ""]
         for cid, c in CHECKS.items():
             if c["area"] != area:
@@ -785,8 +800,11 @@ def render_checks_md() -> str:
                 f"- **Fix:** {c['fix']}",
                 f"- **Versions:** {c['versions']}",
             ]
-            if "page" in c:
-                lines.append(f"- **PostgreSQL docs:** <{PG_DOCS}/current/{c['page']}>")
+            page = c.get("page", "")
+            if page.startswith("https://"):
+                lines.append(f"- **Documentation:** <{page}>")
+            elif page:
+                lines.append(f"- **PostgreSQL docs:** <{PG_DOCS}/current/{page}>")
             if "debezium" in c:
                 lines.append(f"- **Debezium docs:** <{DEBEZIUM_DOCS}#{c['debezium']}>")
             if "links" in c:
@@ -796,3 +814,32 @@ def render_checks_md() -> str:
     lines += ["## Documentation read for the failover and Debezium checks", ""]
     lines += [f"- {n}" for n in SOURCES] + [""]
     return "\n".join(lines)
+
+
+# One module per workstream, so that parallel work never edits the same lines.
+SUB_CATALOGS = (
+    catalog_profiles,
+    catalog_runtime,
+    catalog_service,
+    catalog_connect,
+    catalog_native,
+)
+
+
+def merge_catalogs(
+    base: dict[str, dict[str, str]], modules: tuple[Any, ...] = SUB_CATALOGS
+) -> dict[str, dict[str, str]]:
+    """The base entries plus those of each module's CHECKS, keyed in sorted ID order.
+
+    An ID may be defined in exactly one place: a duplicate raises instead of one silently winning.
+    """
+    merged = dict(base)
+    for module in modules:
+        for cid, entry in module.CHECKS.items():
+            if cid in merged:
+                raise RuntimeError(f"{cid} is defined twice (again in {module.__name__})")
+            merged[cid] = entry
+    return {cid: merged[cid] for cid in sorted(merged)}
+
+
+CHECKS = merge_catalogs(CHECKS)
