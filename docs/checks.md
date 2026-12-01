@@ -51,9 +51,9 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC005: wal_sender_timeout is 0
 
 - **Severity:** warn
-- **What it means:** wal_sender_timeout = 0 disables the timeout that terminates stalled replication connections.
+- **What it means:** wal_sender_timeout = 0 disables the timeout that terminates stalled replication connections. With --consumer, the consumer's own rule replaces that reading: AWS DMS and Datastream accept 0, DMS fails a task with 1 to 9999 ms, Datastream wants 0 or at least 10 minutes, and Fivetran wants exactly 0.
 - **Why it matters for CDC:** A consumer that vanished without closing its connection (network partition, frozen process) keeps its WAL sender and its slot marked active indefinitely, so the stall is not cleared and a restarted consumer cannot take the slot over.
-- **Fix:** Leave wal_sender_timeout at a positive value (the default is 60s).
+- **Fix:** Leave wal_sender_timeout at a positive value (the default is 60s), or at the value the selected --consumer documents.
 - **Versions:** 13-18
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-WAL-SENDER-TIMEOUT>
 
@@ -167,7 +167,7 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC023: named slot
 
 - **Severity:** warn (other plugin) / info (slot absent)
-- **What it means:** With --slot: the slot exists but is not a logical slot using pgoutput (warn), or it does not exist (info).
+- **What it means:** With --slot: the slot exists but is not a logical slot using pgoutput (warn), or it does not exist (info). With --consumer, the plugins the consumer documents replace pgoutput (DMS: pglogical or test_decoding; Debezium: pgoutput or decoderbufs; Striim: wal2json).
 - **Why it matters for CDC:** A pgoutput consumer cannot use a slot created with another output plugin; a missing slot is normal before first start, because the consumer creates it.
 - **Fix:** Drop the slot and let the consumer create it with pgoutput, or point the consumer at a different slot name.
 - **Versions:** 13-18
@@ -317,63 +317,63 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC016: worker settings below the consumer's rule
 
 - **Severity:** warn
-- **What it means:** A worker-related server setting (max_replication_slots, max_wal_senders, max_worker_processes) is below what the selected --consumer profile requires.
-- **Why it matters for CDC:** Some consumers (for example AWS DMS) document a minimum for these settings and fail or stall below it.
-- **Fix:** Raise the setting named in the finding to the consumer's documented minimum.
+- **What it means:** With --consumer: max_worker_processes, max_replication_slots or max_wal_senders is below what the consumer's documentation asks for. Some rules are fixed numbers (AWS DMS: at least 2 slots and 2 WAL senders), some are relations between settings (DMS: max_worker_processes at least the sum of max_logical_replication_workers, autovacuum_max_workers and max_parallel_workers; Datastream: max_wal_senders greater than max_replication_slots), and some scale with the logical slots (Fivetran: two WAL senders per slot).
+- **Why it matters for CDC:** Below its documented size the consumer cannot get a slot or a WAL sender, or the server cannot start the workers the consumer relies on, and the task fails to start or stalls. All three settings need a restart to change.
+- **Fix:** Raise the setting named in the finding to the number in it, and restart the server in the next maintenance window.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-MAX-WAL-SENDERS>
 
 ### CDC017: consumer does not support this PostgreSQL version
 
-- **Severity:** fail
-- **What it means:** The server's major version is outside the range the selected --consumer profile supports.
-- **Why it matters for CDC:** A consumer outside its supported range may fail to connect or decode, or run unsupported.
-- **Fix:** Use a PostgreSQL major the consumer supports, or a consumer release that supports this one.
+- **Severity:** fail (below the range) / warn (above it)
+- **What it means:** With --consumer: the server's major version is below the oldest version the consumer's documentation supports (fail), or above the newest one it lists (warn). A profile with no documented bound for a side does not test that side.
+- **Why it matters for CDC:** Below the range the consumer may fail to connect or decode. Above it the vendor has not published support: the combination may work, but is not one you can raise with the vendor.
+- **Fix:** Use a PostgreSQL major the consumer supports, or a consumer release that supports this one. For a version above the range, check the vendor's current list first.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication.html>
 
 ### CDC036: replica identity does not meet the consumer
 
 - **Severity:** fail (per table)
-- **What it means:** A captured table's REPLICA IDENTITY is not one the selected --consumer profile works with.
-- **Why it matters for CDC:** The consumer cannot build correct update and delete events without the identity it requires.
-- **Fix:** Change the table's replica identity to one the consumer accepts.
+- **What it means:** With --consumer: a captured table's REPLICA IDENTITY is not one the consumer works with. The accepted set depends on the consumer, on whether the table has a primary key, and for AWS DMS on the decoding plugin (pglogical does not accept FULL). Lakeflow Connect needs FULL on tables with TOAST columns, Datastream limits FULL to 16 columns, and Materialize accepts only FULL. A table with no primary key is judged by CDC037 when the consumer requires one.
+- **Why it matters for CDC:** The consumer cannot build correct update and delete events without the identity it requires: it drops them, writes them wrongly, or stops.
+- **Fix:** Set the table's replica identity to one the consumer accepts (ALTER TABLE ... REPLICA IDENTITY ...). FULL writes every old column value to the WAL on each update and delete.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-REPLICA-IDENTITY>
 
 ### CDC037: consumer needs a primary key
 
 - **Severity:** fail (per table)
-- **What it means:** A captured table has no primary key and the selected --consumer profile requires one.
-- **Why it matters for CDC:** The consumer uses the primary key to apply changes and cannot replicate the table without it.
-- **Fix:** Add a primary key to the table.
+- **What it means:** With --consumer: a captured table has no primary key, the consumer requires one, and the table's replica identity is not one the consumer accepts instead (for example Datastream and ClickPipes accept FULL or USING INDEX, Striim accepts FULL, Snowflake Openflow accepts USING INDEX, and Airbyte accepts nothing in place of a primary key).
+- **Why it matters for CDC:** The consumer uses the key to apply updates and deletes. Without one it ignores them (AWS DMS), skips the table, or fails the sync.
+- **Fix:** Add a primary key to the table, or set a replica identity the consumer accepts when the finding offers one.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-PRIMARY-KEYS>
 
 ### CDC039: TRUNCATE handling of the consumer
 
-- **Severity:** warn
-- **What it means:** The publication publishes TRUNCATE and the selected --consumer profile errors on it or ignores it.
-- **Why it matters for CDC:** A consumer that stops on, or silently skips, TRUNCATE leaves the target out of step with the source.
-- **Fix:** Remove truncate from the publication's publish list, or handle TRUNCATE downstream.
+- **Severity:** warn (consumer errors on TRUNCATE) / info (consumer ignores it)
+- **What it means:** With --consumer: the publication publishes TRUNCATE and the consumer either stops on it (Materialize: warn) or skips it (Datastream, Airbyte, ClickPipes: info; the target keeps rows the source deleted). A consumer that replicates TRUNCATE gets no finding.
+- **Why it matters for CDC:** A consumer that stops on TRUNCATE halts replication on one statement. One that skips it leaves the target out of step with the source without any error.
+- **Fix:** Remove truncate from the publication's publish list (ALTER PUBLICATION ... SET (publish = ...)), or handle TRUNCATE downstream by re-syncing the table.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 
 ### CDC046: publish_via_partition_root vs the consumer
 
 - **Severity:** fail
-- **What it means:** The publication's publish_via_partition_root setting contradicts what the selected --consumer profile requires.
-- **Why it matters for CDC:** The consumer receives changes under the wrong table names and cannot map them to its target.
-- **Fix:** Set publish_via_partition_root as the consumer requires.
+- **What it means:** With --consumer: publish_via_partition_root contradicts the consumer. Materialize does not support it (fail when true). Snowflake Openflow requires it for partitioned tables (fail when false and a partitioned table is in scope).
+- **Why it matters for CDC:** With the setting on, changes arrive under the partitioned table's name; off, under each partition's. A consumer that expects the other one maps the changes to the wrong table or cannot ingest the publication.
+- **Fix:** Set publish_via_partition_root as the consumer requires (ALTER PUBLICATION ... SET (publish_via_partition_root = ...)).
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 
 ### CDC047: FOR ALL TABLES / TABLES IN SCHEMA vs the consumer
 
 - **Severity:** fail
-- **What it means:** The publication is FOR ALL TABLES or FOR TABLES IN SCHEMA and the selected --consumer profile does not accept that.
-- **Why it matters for CDC:** The consumer needs an explicit table list and fails or captures tables it should not.
-- **Fix:** Publish an explicit list of tables with FOR TABLE.
+- **What it means:** With --consumer: the publication is FOR ALL TABLES or FOR TABLES IN SCHEMA and the consumer's documentation requires an explicit table list (Redpanda Connect).
+- **Why it matters for CDC:** The consumer cannot work from a publication that does not list its tables, or captures tables it should not.
+- **Fix:** Create a publication FOR TABLE with the tables to capture, and point the consumer at it.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/sql-createpublication.html>
 

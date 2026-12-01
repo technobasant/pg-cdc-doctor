@@ -1,0 +1,12 @@
+{
+  "description": "PostgreSQL 14 or later with --consumer airbyte.",
+  "args": [
+    "--consumer",
+    "airbyte"
+  ],
+  "min_version": 14,
+  "must": [],
+  "must_not": [
+    "CDC017"
+  ]
+}

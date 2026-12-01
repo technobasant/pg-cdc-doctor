@@ -1,0 +1,19 @@
+{
+  "description": "FOR TABLES IN SCHEMA (PostgreSQL 15 and later) with --consumer redpanda.",
+  "args": [
+    "--consumer",
+    "redpanda",
+    "--publication",
+    "p"
+  ],
+  "min_version": 15,
+  "must": [
+    "CDC047:p"
+  ],
+  "severity": {
+    "CDC047:p": "fail"
+  },
+  "title_contains": {
+    "CDC047": "TABLES IN SCHEMA"
+  }
+}

@@ -27,6 +27,11 @@ def _create_publication(ctx: Context, name: str) -> tuple[str, ...]:
 
 
 def run(ctx: Context) -> list[Finding]:
+    needs = ctx.profile.needs_publication
+    if needs is not None and needs.value is False:
+        # The consumer does not read a publication (DMS with pglogical or test_decoding, Striim
+        # with wal2json): CDC040-CDC044 would fail a setup that is correct for it.
+        return []
     out: list[Finding] = []
     if ctx.pub_missing is not None:
         out.append(

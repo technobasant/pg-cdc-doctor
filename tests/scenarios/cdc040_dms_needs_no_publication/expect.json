@@ -1,0 +1,13 @@
+{
+  "description": "No publication exists; AWS DMS (pglogical or test_decoding) does not read one, so CDC040-CDC044 stay silent.",
+  "args": [
+    "--consumer",
+    "dms"
+  ],
+  "must_not": [
+    "CDC040",
+    "CDC041",
+    "CDC044"
+  ],
+  "max_fail": 0
+}

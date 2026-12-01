@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
+from ..profiles import Rule
 from ..util import format_age
 from ._base import finding
 
@@ -204,7 +205,10 @@ def run(ctx: Context) -> list[Finding]:
         )
 
     # CDC005
-    if s.get("wal_sender_timeout") == "0":
+    rule = ctx.profile.wal_sender_timeout
+    if rule is not None and s.get("wal_sender_timeout") is not None:
+        out.append(_sender_timeout_for_profile(ctx, rule))
+    elif s.get("wal_sender_timeout") == "0":
         out.append(
             finding(
                 ctx,
@@ -225,6 +229,65 @@ def run(ctx: Context) -> list[Finding]:
     out.extend(_prepared_xacts(ctx))
     out.extend(_long_xacts(ctx))
     return out
+
+
+def _sender_timeout_for_profile(ctx: Context, rule: Rule) -> Finding:
+    """CDC005 when --consumer names a profile with a wal_sender_timeout rule: that rule replaces
+    the generic "0 is bad" reading (DMS and Datastream accept 0, Fivetran accepts only 0)."""
+    spec = rule.value
+    lo, hi, zero_ok = spec.get("min_ms"), spec.get("max_ms"), spec["zero_ok"]
+    try:
+        t = int(ctx.settings["wal_sender_timeout"])
+    except ValueError:
+        return finding(
+            ctx, "CDC005", "ok", "wal_sender_timeout", "wal_sender_timeout could not be read"
+        )
+    title = ctx.profile.title
+    in_range = (lo is None or t >= lo) and (hi is None or t <= hi)
+    if zero_ok if t == 0 else in_range:
+        return finding(
+            ctx,
+            "CDC005",
+            "ok",
+            "wal_sender_timeout",
+            f"wal_sender_timeout is {t} ms, within what {title} documents",
+        )
+    parts = []
+    if zero_ok:
+        parts.append("0")
+    if lo is not None or hi is not None:
+        if hi == 0:
+            pass  # "only 0": the zero branch above says it all
+        elif lo is not None and hi is not None:
+            parts.append(f"{lo} to {hi} ms")
+        elif lo is not None:
+            parts.append(f"at least {lo} ms")
+        else:
+            parts.append(f"at most {hi} ms")
+    want = " or ".join(parts) if parts else "a non-zero value"
+    if t == 0 or (hi is not None and t > hi):
+        target = hi if (hi is not None and t > hi) else (lo or 60000)
+    else:
+        target = lo
+    note = f" ({rule.note})" if rule.note else ""
+    return finding(
+        ctx,
+        "CDC005",
+        "warn",
+        "wal_sender_timeout",
+        f"wal_sender_timeout is {t} ms, {title} documents {want}",
+        f"{title} expects wal_sender_timeout of {want}{note}; this server has {t} ms. "
+        f"Source: {rule.source}",
+        f"Set wal_sender_timeout to {target} ms"
+        + (" (reload is enough)." if target is not None else "."),
+        fix_sql=(
+            f"ALTER SYSTEM SET wal_sender_timeout = '{target}ms';",
+            "-- no restart needed\nSELECT pg_reload_conf();",
+        )
+        if target is not None
+        else (),
+        fix_kind="online" if target is not None else "",
+    )
 
 
 def _size_setting(s: dict[str, str]) -> str:

@@ -1,0 +1,13 @@
+{
+  "description": "No TRUNCATE in the publish list: nothing for Materialize to stop on.",
+  "args": [
+    "--consumer",
+    "materialize",
+    "--publication",
+    "p"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC039"
+  ]
+}

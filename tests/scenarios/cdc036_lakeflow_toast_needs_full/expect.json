@@ -1,0 +1,21 @@
+{
+  "description": "Lakeflow Connect needs FULL on tables with TOAST-able columns; a table with only int columns keeps the default identity.",
+  "args": [
+    "--consumer",
+    "lakeflow",
+    "--publication",
+    "p"
+  ],
+  "must": [
+    "CDC036:public.t"
+  ],
+  "must_not": [
+    "CDC036:public.plain"
+  ],
+  "severity": {
+    "CDC036:public.t": "fail"
+  },
+  "fix_contains": {
+    "CDC036": "REPLICA IDENTITY FULL"
+  }
+}

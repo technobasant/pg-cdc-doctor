@@ -1,0 +1,14 @@
+{
+  "description": "A table without a primary key but with REPLICA IDENTITY FULL is accepted by Datastream.",
+  "args": [
+    "--consumer",
+    "datastream",
+    "--publication",
+    "p"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC036",
+    "CDC037"
+  ]
+}
