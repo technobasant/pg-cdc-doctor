@@ -1,0 +1,22 @@
+{
+  "description": "A 4 MB table, a small table and a partitioned table: the snapshot size is reported once per leaf, the biggest table first, and the unlogged table is not counted.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "detail_contains": {
+    "CDC038": [
+      "Largest: public.big",
+      "(with its partitions)"
+    ]
+  },
+  "must": [
+    "CDC038:scope"
+  ],
+  "severity": {
+    "CDC038": "info"
+  },
+  "title_contains": {
+    "CDC038": "across 3 tables"
+  }
+}

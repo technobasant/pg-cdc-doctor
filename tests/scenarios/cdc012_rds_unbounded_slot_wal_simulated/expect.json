@@ -1,0 +1,19 @@
+{
+  "description": "Simulated RDS with max_slot_wal_keep_size = -1: the documented risk that an unread slot fills the storage applies.",
+  "detail_contains": {
+    "CDC012": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html"
+  },
+  "must": [
+    "CDC011:rds",
+    "CDC012:unread_slot_fills_storage"
+  ],
+  "roles": [
+    "rds_superuser"
+  ],
+  "server_args": [
+    "max_slot_wal_keep_size=-1"
+  ],
+  "severity": {
+    "CDC012": "warn"
+  }
+}

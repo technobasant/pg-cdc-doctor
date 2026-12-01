@@ -1,0 +1,9 @@
+{
+  "description": "The harness connects to 127.0.0.1 on a random port, so CDC013 must stay quiet. The positive cases (Neon, Supabase, port 6432) are unit tests: a scenario cannot choose its own host or port.",
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [],
+  "must_not": [
+    "CDC013"
+  ]
+}

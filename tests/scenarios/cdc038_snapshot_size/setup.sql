@@ -1,0 +1,10 @@
+CREATE TABLE big (id int PRIMARY KEY, pad text);
+INSERT INTO big SELECT g, repeat('x', 200) FROM generate_series(1, 20000) g;
+CREATE TABLE small (id int PRIMARY KEY);
+CREATE TABLE events (id int, ts date) PARTITION BY RANGE (ts);
+CREATE TABLE events_a PARTITION OF events FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');
+CREATE TABLE events_b PARTITION OF events FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');
+INSERT INTO events SELECT g, '2026-01-15' FROM generate_series(1, 1000) g;
+CREATE UNLOGGED TABLE scratch (id int PRIMARY KEY, pad text);
+INSERT INTO scratch SELECT g, repeat('y', 200) FROM generate_series(1, 20000) g;
+CREATE PUBLICATION p FOR TABLE big, small, events WITH (publish_via_partition_root = true);
