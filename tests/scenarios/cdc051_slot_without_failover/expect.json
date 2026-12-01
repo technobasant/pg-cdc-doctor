@@ -1,0 +1,21 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "A logical slot created without failover while a physical standby exists.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot"
+  ],
+  "must": [
+    "CDC051:cdc_slot"
+  ],
+  "severity": {
+    "CDC051:cdc_slot": "warn"
+  },
+  "must_not": [
+    "CDC052",
+    "CDC053"
+  ]
+}

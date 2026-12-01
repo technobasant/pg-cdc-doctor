@@ -36,7 +36,8 @@ def render_markdown(data: dict, vers: list[str], scenarios: list[harness.Scenari
         "",
         f"Generated {data['generated']} by `scripts/matrix.py`. Each cell is the verdict "
         "against the scenario's `expect.json`, then the finding counts as fail/warn/info. "
-        "`n/a` means the scenario needs a newer PostgreSQL than that column.",
+        "`n/a` means the scenario does not apply to that PostgreSQL version (it needs a newer one, "
+        "or it is about servers older than 17).",
         "",
         "Servers (plain `postgres:<major>` images):",
         "",

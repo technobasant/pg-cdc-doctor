@@ -1,0 +1,20 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "autocreate.mode filtered with a database.user that has CREATE on the database but owns none of the captured tables.",
+  "must": [
+    "CDC062"
+  ],
+  "severity": {
+    "CDC062": "fail"
+  },
+  "roles": [
+    "dbz_role"
+  ],
+  "exit_code": 1
+}

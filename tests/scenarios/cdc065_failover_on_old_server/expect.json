@@ -1,0 +1,17 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "slot.failover is true on a server older than 17; the Debezium docs say it is then ignored.",
+  "max_version": 16,
+  "must": [
+    "CDC065"
+  ],
+  "severity": {
+    "CDC065": "warn"
+  }
+}

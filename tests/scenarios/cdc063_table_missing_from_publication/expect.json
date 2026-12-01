@@ -1,0 +1,17 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "The include list matches public.orders but the existing publication does not contain it (mode disabled, so nothing adds it).",
+  "must": [
+    "CDC063:public.orders"
+  ],
+  "severity": {
+    "CDC063:public.orders": "fail"
+  },
+  "exit_code": 1
+}

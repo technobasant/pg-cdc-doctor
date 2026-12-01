@@ -1,0 +1,39 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "primary_conninfo on the standby has no dbname, so the slot sync worker cannot connect to a database.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot",
+    "--standby-dsn",
+    "{standby_dsn}"
+  ],
+  "wait_synced": [
+    "cdc_slot"
+  ],
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "cdc_slot",
+      "publication": "cdc_pub"
+    }
+  ],
+  "must": [
+    "CDC058"
+  ],
+  "severity": {
+    "CDC058": "fail"
+  },
+  "must_not": [
+    "CDC055",
+    "CDC056",
+    "CDC057",
+    "CDC059"
+  ],
+  "forbid_output": [
+    "pgcdc-test"
+  ],
+  "exit_code": 1
+}

@@ -1,0 +1,40 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "synchronized_standby_slots names a slot that does not exist. The logical walsender then waits for confirmation that never comes.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot"
+  ],
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "cdc_slot",
+      "publication": "cdc_pub"
+    }
+  ],
+  "must": [
+    "CDC053:no_such_slot"
+  ],
+  "severity": {
+    "CDC053:no_such_slot": "fail"
+  },
+  "detail_contains": {
+    "CDC053": "WaitForStandbyConfirmation"
+  },
+  "exit_code": 1,
+  "consequence": [
+    {
+      "sql": "INSERT INTO customers (id, email) VALUES (2, 'b@example.test')"
+    },
+    {
+      "sleep": 3
+    },
+    {
+      "query": "SELECT string_agg(wait_event, ',') FROM pg_stat_activity WHERE backend_type = 'walsender'",
+      "contains": "WaitForStandbyConfirmation"
+    }
+  ]
+}

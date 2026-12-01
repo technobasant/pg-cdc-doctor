@@ -1,0 +1,20 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "autocreate.mode all_tables with a database.user that is not a superuser and no publication yet.",
+  "must": [
+    "CDC062"
+  ],
+  "severity": {
+    "CDC062": "fail"
+  },
+  "roles": [
+    "dbz_role"
+  ],
+  "exit_code": 1
+}

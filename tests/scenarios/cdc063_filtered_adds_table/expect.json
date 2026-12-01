@@ -1,0 +1,15 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "Same gap as cdc063_table_missing_from_publication, but autocreate.mode filtered: the connector alters the publication itself, and the config excludes order_items, which the publication still holds.",
+  "must": [
+    "CDC063"
+  ],
+  "max_fail": 0,
+  "exit_code": 0
+}

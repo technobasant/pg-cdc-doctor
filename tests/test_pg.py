@@ -32,13 +32,19 @@ def matrix():
 def test_scenario(matrix, version, name):
     entry = matrix[version]["results"][name]
     if entry["status"] == "n/a":
-        pytest.skip(f"{name} needs a newer PostgreSQL than {version}")
+        pytest.skip(f"{name} does not apply to PostgreSQL {version}")
     assert entry["status"] == "pass", "\n".join(entry["problems"])
 
 
+CLEAN = [n for n in SCENARIOS if n == "clean" or n.startswith("clean_")]
+
+
+@pytest.mark.parametrize("name", CLEAN)
 @pytest.mark.parametrize("version", VERSIONS)
-def test_clean_database_has_no_fail_and_no_warn(matrix, version):
-    entry = matrix[version]["results"]["clean"]
+def test_clean_scenarios_have_no_fail_and_no_warn(matrix, version, name):
+    entry = matrix[version]["results"][name]
+    if entry["status"] == "n/a":
+        pytest.skip(f"{name} does not apply to PostgreSQL {version}")
     assert entry["counts"]["fail"] == 0
     assert entry["counts"]["warn"] == 0
 

@@ -1,0 +1,17 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "publication.autocreate.mode is disabled and the publication does not exist: the connector throws at startup.",
+  "must": [
+    "CDC062"
+  ],
+  "severity": {
+    "CDC062": "fail"
+  },
+  "exit_code": 1
+}

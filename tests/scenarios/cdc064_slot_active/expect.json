@@ -1,0 +1,24 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "slot.name is already streaming to another consumer, so the connector cannot start.",
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "dbz_slot",
+      "publication": "dbz_pub"
+    }
+  ],
+  "must": [
+    "CDC064:dbz_slot"
+  ],
+  "severity": {
+    "CDC064:dbz_slot": "fail"
+  },
+  "exit_code": 1
+}

@@ -1,0 +1,25 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "Standby has sync_replication_slots off while the primary has failover slots.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot",
+    "--standby-dsn",
+    "{standby_dsn}"
+  ],
+  "standby_args": [
+    "sync_replication_slots=off"
+  ],
+  "must": [
+    "CDC055",
+    "CDC059:cdc_slot"
+  ],
+  "severity": {
+    "CDC055": "fail",
+    "CDC059:cdc_slot": "warn"
+  },
+  "exit_code": 1
+}

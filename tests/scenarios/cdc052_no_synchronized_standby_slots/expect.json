@@ -1,0 +1,21 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "Failover slots exist but synchronized_standby_slots is empty.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot"
+  ],
+  "must": [
+    "CDC052"
+  ],
+  "severity": {
+    "CDC052": "warn"
+  },
+  "must_not": [
+    "CDC051",
+    "CDC053"
+  ]
+}

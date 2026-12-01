@@ -1,0 +1,42 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "Primary with a failover slot, synchronized_standby_slots naming the live physical slot, and a standby configured for slot sync: no fail, no warn.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot",
+    "--standby-dsn",
+    "{standby_dsn}",
+    "--fail-on",
+    "warn"
+  ],
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "cdc_slot",
+      "publication": "cdc_pub"
+    }
+  ],
+  "wait_synced": [
+    "cdc_slot"
+  ],
+  "exit_code": 0,
+  "max_fail": 0,
+  "max_warn": 0,
+  "must": [
+    "CDC010"
+  ],
+  "must_not": [
+    "CDC050",
+    "CDC051",
+    "CDC052",
+    "CDC053",
+    "CDC055",
+    "CDC056",
+    "CDC057",
+    "CDC058",
+    "CDC059"
+  ]
+}

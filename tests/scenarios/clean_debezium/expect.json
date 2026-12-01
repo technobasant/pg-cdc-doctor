@@ -1,0 +1,24 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.json",
+    "--fail-on",
+    "warn"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": "Kafka Connect JSON for a connector that matches the database: pgoutput, existing publication, free slot name, heartbeat set. No fail, no warn.",
+  "exit_code": 0,
+  "max_fail": 0,
+  "max_warn": 0,
+  "must_not": [
+    "CDC060",
+    "CDC061",
+    "CDC062",
+    "CDC063",
+    "CDC064",
+    "CDC065",
+    "CDC066"
+  ]
+}

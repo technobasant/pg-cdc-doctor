@@ -1,0 +1,16 @@
+{
+  "args": [
+    "--debezium",
+    "{dir}/connector.properties"
+  ],
+  "forbid_output": [
+    "DBZ-SECRET-9f3a71"
+  ],
+  "description": ".properties format without heartbeat.interval.ms: a quiet captured table lets the slot hold WAL.",
+  "must": [
+    "CDC066"
+  ],
+  "severity": {
+    "CDC066": "warn"
+  }
+}

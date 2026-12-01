@@ -1,0 +1,20 @@
+{
+  "description": "Server older than 17 with a physical standby: the logical slot is not carried over on failover.",
+  "pair": true,
+  "max_version": 16,
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot"
+  ],
+  "must": [
+    "CDC050"
+  ],
+  "severity": {
+    "CDC050": "warn"
+  },
+  "detail_contains": {
+    "CDC050": "physical"
+  }
+}

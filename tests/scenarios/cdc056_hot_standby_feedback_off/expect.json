@@ -1,0 +1,36 @@
+{
+  "pair": true,
+  "min_version": 17,
+  "description": "hot_standby_feedback turned off on the standby after its slots synced.",
+  "args": [
+    "--publication",
+    "cdc_pub",
+    "--slot",
+    "cdc_slot",
+    "--standby-dsn",
+    "{standby_dsn}"
+  ],
+  "wait_synced": [
+    "cdc_slot"
+  ],
+  "background": [
+    {
+      "type": "recvlogical",
+      "slot": "cdc_slot",
+      "publication": "cdc_pub"
+    }
+  ],
+  "must": [
+    "CDC056"
+  ],
+  "severity": {
+    "CDC056": "fail"
+  },
+  "must_not": [
+    "CDC055",
+    "CDC057",
+    "CDC058",
+    "CDC059"
+  ],
+  "exit_code": 1
+}
