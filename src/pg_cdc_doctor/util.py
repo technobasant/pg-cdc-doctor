@@ -34,6 +34,15 @@ def quote_ident(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
+def quote_literal(text: str) -> str:
+    """Quote a string for use in SQL the way quote_literal() does: single quotes, embedded quotes
+    doubled, and the E'' form when a backslash is present (so it is read literally)."""
+    body = text.replace("'", "''")
+    if "\\" in text:
+        return "E'" + body.replace("\\", "\\\\") + "'"
+    return "'" + body + "'"
+
+
 _SIZE_UNITS = {
     "b": 1,
     "k": 1024,
