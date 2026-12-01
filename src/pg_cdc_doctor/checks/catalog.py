@@ -354,7 +354,23 @@ CHECKS: dict[str, dict[str, str]] = {
 
 
 # Recorded where PostgreSQL behaves differently across versions (filled from the scenario matrix).
-VERSION_NOTES: list[str] = []
+VERSION_NOTES: list[str] = [
+    "Column lists and row filters in publications exist from PostgreSQL 15. CDC042 and CDC043 "
+    "are not evaluated on 13 and 14, and their scenarios are `n/a` there (results/matrix.md).",
+    "Generated columns: before PostgreSQL 18 a stored generated column is never published, so "
+    "CDC045 is informational. PostgreSQL 18 adds the publication option "
+    "`publish_generated_columns` (`none` or `stored`); CDC045 reads it from "
+    "`pg_publication.pubgencols` and names the value. The two PG18 scenarios cover both values.",
+    "The UPDATE and DELETE errors that CDC030 describes (`cannot update table ... because it "
+    "does not have a replica identity and publishes updates`, and the delete form) are word for "
+    "word the same on 13 to 18; the harness runs them on each version and the finding quotes "
+    "them.",
+    "A read-only session (`default_transaction_read_only = on`) makes the server refuse data and "
+    "schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT "
+    "pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard "
+    "refuses state-changing functions for that reason. Both behaviours are tests in "
+    "`tests/test_pg.py`.",
+]
 
 
 def docs_url(cid: str, major: int) -> str:

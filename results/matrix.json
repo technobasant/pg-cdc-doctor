@@ -1,0 +1,4450 @@
+{
+  "generated": "2026-12-01",
+  "tool": "pg-cdc-doctor",
+  "versions": {
+    "13": {
+      "pg_version": "PostgreSQL 13.23 (Debian 13.23-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "13.23 (Debian 13.23-1.pgdg13+1)",
+      "results": {
+        "cdc042_column_list_ok": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_none": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.7
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.2
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 3.3
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 1.3
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.5
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.5
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.3
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.5
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.4
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.9
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 0.5
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "13.23",
+          "seconds": 1.7
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 1.9
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "13.23",
+          "seconds": 2.8
+        }
+      }
+    },
+    "14": {
+      "pg_version": "PostgreSQL 14.24 (Debian 14.24-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "14.24 (Debian 14.24-1.pgdg13+2)",
+      "results": {
+        "cdc042_column_list_ok": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_none": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.8
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.3
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.3
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.3
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.3
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.2
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.3
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 3.3
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 1.4
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.6
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.4
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 1.0
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 0.5
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "14.24",
+          "seconds": 1.7
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 1.2
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "14.24",
+          "seconds": 3.0
+        }
+      }
+    },
+    "15": {
+      "pg_version": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "15.19 (Debian 15.19-1.pgdg13+2)",
+      "results": {
+        "cdc045_generated_columns_pg18_none": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.8
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.7
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.0
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.2
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.7
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.2
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 4.0
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.9
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.9
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.8
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.7
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.7
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.7,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.7
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc042_column_list_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC043:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.8,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.1
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 0.6
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "15.19",
+          "seconds": 1.6
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 1.4
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "15.19",
+          "seconds": 2.9
+        }
+      }
+    },
+    "16": {
+      "pg_version": "PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
+      "results": {
+        "cdc045_generated_columns_pg18_none": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.8
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.9
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.1
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.9
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.2
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.2
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.2
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.1
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.2
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 3.9
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 2.0
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.1
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.0
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.7,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc042_column_list_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.6,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.8,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC043:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.7,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 0.6
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.1
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 0.7
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "16.15",
+          "seconds": 1.6
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 1.5
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "16.15",
+          "seconds": 3.0
+        }
+      }
+    },
+    "17": {
+      "pg_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "17.12 (Debian 17.12-1.pgdg13+1)",
+      "results": {
+        "cdc045_generated_columns_pg18_none": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "n/a",
+          "counts": null,
+          "problems": []
+        },
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.7
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 3.3
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 1.3
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.6
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.3
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc042_column_list_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC043:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.5
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.9
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 0.4
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "17.12",
+          "seconds": 1.6
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 1.1
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "17.12",
+          "seconds": 3.0
+        }
+      }
+    },
+    "18": {
+      "pg_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+      "server_version": "18.7 (Debian 18.7-1.pgdg13+5)",
+      "results": {
+        "cdc001_managed_hints": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc001_wal_level_replica": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC001:wal_level=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc002_no_free_slots": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=fail",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn",
+            "CDC021:s2=warn"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc002_one_free_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC002:max_replication_slots=warn",
+            "CDC010:server_version=info",
+            "CDC021:s1=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc003_no_free_wal_senders": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC003:max_wal_senders=fail",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.8
+        },
+        "cdc004_unbounded_slot_wal": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC004:max_slot_wal_keep_size=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc005_wal_sender_timeout_zero": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC005:wal_sender_timeout=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc006_no_replication_role": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC006:cdc006_user=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc006_rds_replication_member": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc006_replication_attribute": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc007_no_select": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC009:visibility=info",
+            "CDC010:server_version=info",
+            "CDC007:public.t_denied=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc008_prepared_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC008:pg_prepared_xacts=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.2
+        },
+        "cdc009_long_xact": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC009:pg_stat_activity=warn",
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 3.2
+        },
+        "cdc009_short_xact_not_flagged": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 1.4
+        },
+        "cdc021_inactive_slot": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_idle=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.6
+        },
+        "cdc022_retained_wal_over_limit": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_big=warn",
+            "CDC022:cdc_big=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.5
+        },
+        "cdc023_slot_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC023:not_yet=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc023_slot_pgoutput_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_ok=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc023_slot_wrong_plugin": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC021:cdc_tdec=warn",
+            "CDC023:cdc_tdec=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc030_index_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE ix SET v = 1",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc030_no_pk_default": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC030:public.no_pk=fail",
+            "CDC033:public.no_pk=info",
+            "CDC033:public.with_pk=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "INSERT INTO no_pk VALUES (2, 'b')",
+              "error": null,
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE no_pk SET v = 'c' WHERE id = 1",
+              "error": "cannot update table \"no_pk\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "DELETE FROM no_pk WHERE id = 1",
+              "error": "cannot delete from table \"no_pk\" because it does not have a replica identity and publishes deletes\nHINT:  To enable deleting from the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            },
+            {
+              "sql": "UPDATE with_pk SET v = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc031_replica_identity_nothing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC031:public.nothing_t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.3,
+          "consequences": [
+            {
+              "sql": "UPDATE nothing_t SET v = 'x'",
+              "error": "cannot update table \"nothing_t\" because it does not have a replica identity and publishes updates\nHINT:  To enable updating the table, set REPLICA IDENTITY using ALTER TABLE.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc032_replica_identity_full": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE full_t SET v = 'z'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc033_toast_default_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC032:public.full_docs=info",
+            "CDC033:public.docs=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc034_temp_table_excluded": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.3
+        },
+        "cdc034_unlogged_table": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC034:public.scratch=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc035_partitioned_not_via_root": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 1,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC035:public.events=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc035_via_root_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc040_publication_missing": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC040:nope=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc041_missing_actions": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC041:p:delete=warn",
+            "CDC041:p:update=warn"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc042_column_list_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc042_column_list_omits_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.t=info",
+            "CDC042:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 'x'",
+              "error": "cannot update table \"t\"\nDETAIL:  Column list used by the publication does not cover the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_on_identity_ok": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": null,
+              "problem": ""
+            }
+          ]
+        },
+        "cdc043_row_filter_outside_identity": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC043:public.t=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.4,
+          "consequences": [
+            {
+              "sql": "UPDATE t SET a = 2",
+              "error": "cannot update table \"t\"\nDETAIL:  Column used in the publication WHERE expression is not part of the replica identity.",
+              "problem": ""
+            }
+          ]
+        },
+        "cdc044_table_not_in_publication": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 0,
+            "info": 1
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC044:public.not_in_pub=fail"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 0.5
+        },
+        "cdc045_generated_columns": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc045_generated_columns_pg18_none": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc045_generated_columns_pg18_stored": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC045:public.g=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "clean": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 4
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.customers=info",
+            "CDC033:public.order_items=info",
+            "CDC033:public.orders=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.9
+        },
+        "clean_all_tables": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 0,
+            "info": 3
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC033:public.accounts=info",
+            "CDC033:public.ledger=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 0.4
+        },
+        "cdc020_extended": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 0,
+            "warn": 2,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_extended=warn",
+            "CDC021:cdc_extended=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 0,
+          "server_version": "18.7",
+          "seconds": 1.7
+        },
+        "cdc020_lost": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_lost=fail",
+            "CDC021:cdc_lost=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 1.1
+        },
+        "cdc020_unreserved": {
+          "status": "pass",
+          "problems": [],
+          "counts": {
+            "fail": 1,
+            "warn": 1,
+            "info": 2
+          },
+          "findings": [
+            "CDC010:server_version=info",
+            "CDC020:cdc_unreserved=fail",
+            "CDC021:cdc_unreserved=warn",
+            "CDC033:public.wal_gen=info"
+          ],
+          "exit_code": 1,
+          "server_version": "18.7",
+          "seconds": 2.6
+        }
+      }
+    }
+  }
+}

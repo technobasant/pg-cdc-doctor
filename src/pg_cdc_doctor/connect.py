@@ -63,17 +63,45 @@ def scrub(text: str, dsn: str | None) -> str:
 
 _ALLOWED_SQL = re.compile(r"^\s*(select|show)\b", re.IGNORECASE)
 
+# A read-only transaction stops data and schema writes (SQLSTATE 25006) but PostgreSQL does not
+# stop SELECT from calling functions that change cluster state: creating or dropping slots,
+# ALTER SYSTEM's pg_reload_conf, terminating backends, assigning xids, and so on. The tool sends a
+# fixed set of catalog queries and none of them call these; this list makes sure a future query
+# cannot start to without a test failing.
+_SIDE_EFFECT_FUNCTIONS = re.compile(
+    r"""\b(
+        pg_create_\w+ | pg_drop_\w+ | pg_copy_\w+ | pg_replication_slot_advance
+        | pg_replication_origin_(?:create|drop|advance|session_\w+|xact_\w+)
+        | pg_logical_emit_message | pg_logical_slot_(?:get|peek)_\w+
+        | pg_terminate_backend | pg_cancel_backend | pg_reload_conf | pg_rotate_logfile
+        | pg_switch_wal | pg_backup_(?:start|stop) | pg_(?:start|stop)_backup | pg_promote
+        | pg_wal_replay_(?:pause|resume) | pg_stat_reset\w* | pg_advisory_\w*lock\w*
+        | pg_current_xact_id | txid_current | nextval | setval | set_config
+        | lo_(?:import|export|create|unlink|from_bytea|put) | lowrite | dblink\w*
+    )\b""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def check_sql(sql: str) -> str:
+    """Return the statement without a trailing semicolon, or raise ReadOnlyViolation."""
+    stripped = sql.strip().rstrip(";")
+    if not _ALLOWED_SQL.match(stripped) or ";" in stripped:
+        raise ReadOnlyViolation(f"refusing to run non-SELECT/SHOW statement: {sql[:60]!r}")
+    hit = _SIDE_EFFECT_FUNCTIONS.search(stripped)
+    if hit:
+        raise ReadOnlyViolation(f"refusing to call {hit.group(1)}(): it changes server state")
+    return stripped
+
 
 class Db:
-    """Thin wrapper that refuses to send anything but a single SELECT or SHOW statement."""
+    """Thin wrapper that only sends a single SELECT or SHOW, and no state-changing function."""
 
     def __init__(self, conn: psycopg.Connection[Any]) -> None:
         self.conn = conn
 
     def query(self, sql: str, params: Any = None) -> list[dict[str, Any]]:
-        stripped = sql.strip().rstrip(";")
-        if not _ALLOWED_SQL.match(stripped) or ";" in stripped:
-            raise ReadOnlyViolation(f"refusing to run non-SELECT/SHOW statement: {sql[:60]!r}")
+        stripped = check_sql(sql)
         with self.conn.cursor() as cur:
             cur.execute(stripped, params)
             return list(cur.fetchall())
@@ -91,7 +119,9 @@ def connect(dsn: str | None = None, statement_timeout_ms: int = DEFAULT_STATEMEN
 
     The session is made read-only before any check runs: default_transaction_read_only = on, so
     every transaction the session opens, including each autocommit statement, is read-only and
-    PostgreSQL itself rejects writes with SQLSTATE 25006. A statement_timeout bounds every query.
+    PostgreSQL itself rejects data and schema writes with SQLSTATE 25006. A statement_timeout
+    bounds every query. Functions that change cluster state without writing a table (slot
+    creation, ALTER SYSTEM, ...) are not covered by that setting, so Db.query refuses them.
     """
     try:
         conn = psycopg.connect(

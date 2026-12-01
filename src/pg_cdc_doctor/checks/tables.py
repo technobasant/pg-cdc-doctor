@@ -8,8 +8,9 @@ from ._base import finding
 _CONSEQUENCE = (
     "once the table is in a publication that publishes updates or deletes, UPDATE and DELETE on "
     'it fail in the application with: cannot update table "{t}" because it does not have a '
-    "replica identity and publishes updates (and the same for deletes). INSERT keeps working. "
-    "This breaks the product's writes, not only CDC."
+    'replica identity and publishes updates, and cannot delete from table "{t}" because it does '
+    "not have a replica identity and publishes deletes. INSERT keeps working. This breaks the "
+    "product's writes, not only CDC."
 )
 
 

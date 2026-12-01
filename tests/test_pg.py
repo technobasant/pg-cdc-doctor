@@ -56,8 +56,9 @@ def test_cdc030_consequence_is_real(matrix, version):
     finding = next(f for f in entry["report"]["findings"] if f["id"] == "CDC030")
     assert finding["severity"] == "fail"
     assert finding["subject"] == "public.no_pk"
-    assert update["error"] in finding["detail"]
-    assert delete["error"] in finding["detail"]
+    # PostgreSQL's message has a HINT line after the first one; the finding quotes the message.
+    assert update["error"].splitlines()[0] in finding["detail"]
+    assert delete["error"].splitlines()[0] in finding["detail"]
 
 
 @pytest.fixture(scope="module", params=VERSIONS)
@@ -87,26 +88,51 @@ def _dsn(c: harness.Container) -> str:
         "DROP TABLE guarded",
         "TRUNCATE guarded",
         "CREATE ROLE sneaky_role",
-        "SELECT pg_create_logical_replication_slot('sneaky', 'pgoutput')",
-        "ALTER SYSTEM SET work_mem = '8MB'",
+        "CREATE PUBLICATION sneaky_pub FOR ALL TABLES",
+        "CREATE TABLE sneaky_ctas AS SELECT 1 AS a",
+        "SELECT * INTO sneaky_into FROM guarded",
+        "SELECT * FROM guarded FOR UPDATE",
+        "COMMENT ON TABLE guarded IS 'changed'",
+        "GRANT ALL ON guarded TO PUBLIC",
     ],
 )
 def test_write_through_the_tools_connection_fails(container, sql):
-    """The read-only guarantee is enforced by the server, not by the tool's good manners."""
+    """Data and schema writes are refused by the server itself, not by the tool's good manners."""
     db = connect(_dsn(container))
     try:
-        with pytest.raises((errors.ReadOnlySqlTransaction, errors.ActiveSqlTransaction)) as exc:
+        with pytest.raises(errors.ReadOnlySqlTransaction) as exc:
             db.conn.execute(sql)
-        if isinstance(exc.value, errors.ReadOnlySqlTransaction):
-            assert exc.value.sqlstate == "25006"
-            assert "read-only transaction" in str(exc.value)
+        assert exc.value.sqlstate == "25006"
+        assert "read-only transaction" in str(exc.value)
     finally:
         db.close()
     with container.connect("postgres") as admin:
         rows = admin.execute("SELECT id, v FROM guarded ORDER BY id").fetchall()
         assert rows == [(1, "original")]
         assert not admin.execute("SELECT 1 FROM pg_roles WHERE rolname = 'sneaky_role'").fetchone()
-        assert not admin.execute("SELECT 1 FROM pg_replication_slots").fetchone()
+        assert not admin.execute("SELECT 1 FROM pg_publication").fetchone()
+        n = admin.execute("SELECT count(*) FROM pg_class WHERE relname LIKE 'sneaky%'").fetchone()
+        assert n == (0,)
+
+
+def test_server_side_read_only_does_not_cover_state_changing_functions(container):
+    """What the server does NOT guard, recorded as evidence: a read-only session can still create
+    a replication slot and run ALTER SYSTEM. That is why Db.query has its own function guard and
+    why the tool never sends either. Both probes are undone here."""
+    db = connect(_dsn(container))
+    try:
+        db.conn.execute("SELECT pg_create_logical_replication_slot('probe_slot', 'pgoutput')")
+        db.conn.execute("ALTER SYSTEM SET work_mem = '8MB'")
+        db.conn.execute("ALTER SYSTEM RESET work_mem")
+        assert db.one("SELECT count(*)::int AS n FROM pg_replication_slots")["n"] == 1
+        db.conn.execute("SELECT pg_drop_replication_slot('probe_slot')")
+        assert db.one("SELECT count(*)::int AS n FROM pg_replication_slots")["n"] == 0
+        with pytest.raises(ReadOnlyViolation):
+            db.query("SELECT pg_create_logical_replication_slot('blocked', 'pgoutput')")
+        with pytest.raises(ReadOnlyViolation):
+            db.query("ALTER SYSTEM SET work_mem = '8MB'")
+    finally:
+        db.close()
 
 
 def test_session_is_read_only_and_bounded(container):

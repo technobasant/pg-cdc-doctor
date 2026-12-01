@@ -115,3 +115,52 @@ def test_db_guard_allows_select_and_show(sql):
     conn = _FakeConn()
     assert Db(conn).query(sql) == [{"x": 1}]  # type: ignore[arg-type]
     assert len(conn.log) == 1
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT pg_create_logical_replication_slot('s', 'pgoutput')",
+        "SELECT pg_create_physical_replication_slot('s')",
+        "SELECT pg_drop_replication_slot('s')",
+        "SELECT * FROM pg_copy_logical_replication_slot('a', 'b')",
+        "SELECT pg_replication_slot_advance('s', pg_current_wal_lsn())",
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity",
+        "SELECT PG_CANCEL_BACKEND(1)",
+        "SELECT pg_reload_conf()",
+        "SELECT pg_switch_wal()",
+        "SELECT pg_promote()",
+        "SELECT pg_stat_reset()",
+        "SELECT pg_logical_emit_message(true, 'p', 'x')",
+        "SELECT * FROM pg_logical_slot_get_changes('s', NULL, NULL)",
+        "SELECT txid_current()",
+        "SELECT pg_current_xact_id()",
+        "SELECT nextval('seq')",
+        "SELECT setval('seq', 1)",
+        "SELECT set_config('default_transaction_read_only', 'off', false)",
+        "SELECT lo_import('/etc/passwd')",
+        "SELECT pg_advisory_lock(1)",
+    ],
+)
+def test_db_guard_refuses_state_changing_functions(sql):
+    conn = _FakeConn()
+    with pytest.raises(ReadOnlyViolation):
+        Db(conn).query(sql)  # type: ignore[arg-type]
+    assert conn.log == []
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT pg_current_wal_lsn()",
+        "SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) FROM pg_replication_slots",
+        "SELECT txid_current_snapshot()",
+        "SELECT current_setting('wal_level')",
+        "SELECT has_table_privilege(current_user, 't', 'SELECT')",
+        "SELECT slot_name, wal_status FROM pg_replication_slots",
+        "SELECT pg_is_in_recovery()",
+    ],
+)
+def test_db_guard_allows_read_only_functions(sql):
+    conn = _FakeConn()
+    assert Db(conn).query(sql) == [{"x": 1}]  # type: ignore[arg-type]
