@@ -1,0 +1,26 @@
+{
+  "description": "A mixed-case table without a primary key: the fix text quotes the name so it can be pasted into psql.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE \"Orders\" SET v = 'x'",
+      "error_contains": "cannot update table \"Orders\" because it does not have a replica identity"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC030:public.Orders"
+  ],
+  "severity": {
+    "CDC030:public.Orders": "fail"
+  },
+  "fix_contains": {
+    "CDC030": [
+      "ALTER TABLE public.\"Orders\" REPLICA IDENTITY USING INDEX",
+      "ALTER TABLE public.\"Orders\" REPLICA IDENTITY FULL"
+    ]
+  }
+}

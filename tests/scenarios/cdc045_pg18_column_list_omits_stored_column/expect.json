@@ -1,0 +1,23 @@
+{
+  "description": "PostgreSQL 18: a column list that leaves out the stored generated column does not publish it even with publish_generated_columns = stored, and the finding says so.",
+  "min_version": 18,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "query": "SELECT attnames::text FROM pg_publication_tables WHERE pubname = 'p'",
+      "contains": "{id,a}"
+    }
+  ],
+  "must": [
+    "CDC045:public.g"
+  ],
+  "detail_contains": {
+    "CDC045": [
+      "column list",
+      "none is published"
+    ]
+  }
+}

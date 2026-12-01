@@ -1,0 +1,5 @@
+CREATE TABLE idx_t (id int NOT NULL, v text);
+CREATE UNIQUE INDEX idx_t_u ON idx_t (id);
+ALTER TABLE idx_t REPLICA IDENTITY USING INDEX idx_t_u;
+CREATE PUBLICATION p FOR TABLE idx_t;
+DROP INDEX idx_t_u;

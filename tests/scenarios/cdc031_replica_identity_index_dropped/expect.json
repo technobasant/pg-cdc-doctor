@@ -1,0 +1,30 @@
+{
+  "description": "REPLICA IDENTITY USING INDEX and the index was dropped: relreplident stays 'i', no index is marked, and UPDATE and DELETE fail like NOTHING.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE idx_t SET v = 'x'",
+      "error_contains": "cannot update table \"idx_t\" because it does not have a replica identity and publishes updates"
+    },
+    {
+      "sql": "DELETE FROM idx_t",
+      "error_contains": "cannot delete from table \"idx_t\" because it does not have a replica identity and publishes deletes"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC031:public.idx_t"
+  ],
+  "must_not": [
+    "CDC030"
+  ],
+  "severity": {
+    "CDC031:public.idx_t": "fail"
+  },
+  "title_contains": {
+    "CDC031": "index is gone"
+  }
+}

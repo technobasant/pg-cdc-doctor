@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from pg_cdc_doctor.util import format_age, format_size, parse_duration_ms, parse_size
+from pg_cdc_doctor.util import (
+    format_age,
+    format_size,
+    parse_duration_ms,
+    parse_size,
+    quote_ident,
+)
 
 
 @pytest.mark.parametrize(
@@ -65,3 +71,24 @@ def test_parse_duration_rejects(text):
 )
 def test_format_age(seconds, expected):
     assert format_age(seconds) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("orders", "orders"),
+        ("t1", "t1"),
+        ("_x", "_x"),
+        ("Orders", '"Orders"'),
+        ("order-items", '"order-items"'),
+        ("app@corp", '"app@corp"'),
+        ('we"ird', '"we""ird"'),
+        ("two words", '"two words"'),
+        ("1abc", '"1abc"'),
+        ("user", '"user"'),
+        ("select", '"select"'),
+        ("", '""'),
+    ],
+)
+def test_quote_ident(name, expected):
+    assert quote_ident(name) == expected

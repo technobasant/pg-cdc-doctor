@@ -4,6 +4,36 @@ from __future__ import annotations
 
 import re
 
+# Words PostgreSQL's quote_ident() always quotes: the reserved, type-or-function and column-name
+# keywords of Appendix C that could plausibly be a table, role or publication name.
+_QUOTE_TEXT = """\
+    all analyse analyze and any array as asc asymmetric authorization between bigint binary bit
+    boolean both case cast char character check coalesce collate collation column
+    concurrently constraint create cross current_catalog current_date current_role
+    current_schema current_time current_timestamp current_user dec decimal default
+    deferrable desc distinct do else end except exists extract false fetch float for foreign
+    freeze from full grant greatest group grouping having ilike in initially inner inout int
+    integer intersect interval into is isnull join lateral leading least left like limit
+    localtime localtimestamp national natural nchar none normalize not notnull null nullif
+    numeric offset on only or order out outer overlaps overlay placing position precision
+    primary real references returning right row select session_user setof similar smallint
+    some substring symmetric system_user table tablesample then time timestamp to trailing
+    treat trim true union unique user using values varchar variadic verbose when where
+    window with xmlattributes xmlconcat xmlelement xmlexists xmlforest xmlnamespaces
+    xmlparse xmlpi xmlroot xmlserialize xmltable"""
+_QUOTE_WORDS = frozenset(_QUOTE_TEXT.split())
+_PLAIN_IDENT = re.compile(r"^[a-z_][a-z0-9_$]*$")
+
+
+def quote_ident(name: str) -> str:
+    """Quote a name for use in SQL the way quote_ident() does: leave it bare only when it is
+    lower-case letters, digits, underscore or dollar and not a keyword; otherwise wrap it in double
+    quotes and double any embedded double quote."""
+    if _PLAIN_IDENT.match(name) and name not in _QUOTE_WORDS:
+        return name
+    return '"' + name.replace('"', '""') + '"'
+
+
 _SIZE_UNITS = {
     "b": 1,
     "k": 1024,

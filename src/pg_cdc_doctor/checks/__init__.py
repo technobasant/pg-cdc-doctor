@@ -30,6 +30,8 @@ SELECT c.oid::bigint AS oid,
        EXISTS (SELECT 1 FROM pg_attribute a
                WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
                  AND a.attgenerated <> '') AS has_generated,
+       EXISTS (SELECT 1 FROM pg_index i
+               WHERE i.indrelid = c.oid AND i.indisreplident) AS has_replident_index,
        has_table_privilege(c.oid, 'SELECT') AS can_select,
        ARRAY(SELECT a::oid::bigint FROM pg_partition_ancestors(c.oid) AS a
              WHERE a::oid <> c.oid) AS ancestors
@@ -62,6 +64,7 @@ def _table(row: dict[str, Any]) -> TableInfo:
         toastable=row["toastable"],
         has_generated=row["has_generated"],
         can_select=row["can_select"],
+        has_replident_index=row["has_replident_index"],
         ancestors=tuple(row["ancestors"] or ()),
     )
 

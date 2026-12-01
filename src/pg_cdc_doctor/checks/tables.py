@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
+from ..util import quote_ident
 from ._base import finding
 
 _CONSEQUENCE = (
@@ -20,6 +21,7 @@ def run(ctx: Context) -> list[Finding]:
     bad_identity = 0
     for t in tabs:
         q = t.qname
+        sq = t.sql_name  # for SQL snippets
         if t.replident == "d" and not t.has_pk:
             bad_identity += 1
             out.append(
@@ -32,9 +34,9 @@ def run(ctx: Context) -> list[Finding]:
                     "once published",
                     f"{q} has no primary key and its replica identity is DEFAULT, so "
                     + _CONSEQUENCE.format(t=t.name),
-                    f"Add a primary key, or ALTER TABLE {q} REPLICA IDENTITY USING INDEX "
+                    f"Add a primary key, or ALTER TABLE {sq} REPLICA IDENTITY USING INDEX "
                     "<unique not-null index>, or as a last resort "
-                    f"ALTER TABLE {q} REPLICA IDENTITY FULL.",
+                    f"ALTER TABLE {sq} REPLICA IDENTITY FULL.",
                 )
             )
         elif t.replident == "n":
@@ -47,7 +49,25 @@ def run(ctx: Context) -> list[Finding]:
                     q,
                     "replica identity NOTHING: UPDATE and DELETE will fail once published",
                     f"{q} has REPLICA IDENTITY NOTHING, so " + _CONSEQUENCE.format(t=t.name),
-                    f"ALTER TABLE {q} REPLICA IDENTITY DEFAULT (needs a primary key), "
+                    f"ALTER TABLE {sq} REPLICA IDENTITY DEFAULT (needs a primary key), "
+                    "USING INDEX <index>, or FULL.",
+                )
+            )
+        elif t.replident == "i" and not t.has_replident_index:
+            # REPLICA IDENTITY USING INDEX, then the index was dropped: relreplident stays 'i' but
+            # no index has indisreplident, and the table behaves like NOTHING (measured on 13-18).
+            bad_identity += 1
+            out.append(
+                finding(
+                    ctx,
+                    "CDC031",
+                    "fail",
+                    q,
+                    "replica identity USING INDEX, but the index is gone: behaves like NOTHING",
+                    f"{q} has REPLICA IDENTITY USING INDEX, but no index is marked as its replica "
+                    "identity any more (the index was dropped). It behaves like REPLICA IDENTITY "
+                    "NOTHING, so " + _CONSEQUENCE.format(t=t.name),
+                    f"ALTER TABLE {sq} REPLICA IDENTITY DEFAULT (needs a primary key), "
                     "USING INDEX <index>, or FULL.",
                 )
             )
@@ -77,7 +97,7 @@ def run(ctx: Context) -> list[Finding]:
                     "identity DEFAULT/INDEX: when an UPDATE leaves such a value unchanged it is "
                     "not written to WAL, so the change event has no value for the column "
                     "(Debezium emits a placeholder).",
-                    f"If consumers need the value on every update: ALTER TABLE {q} REPLICA "
+                    f"If consumers need the value on every update: ALTER TABLE {sq} REPLICA "
                     "IDENTITY FULL, or merge with the previous state downstream.",
                 )
             )
@@ -91,7 +111,7 @@ def run(ctx: Context) -> list[Finding]:
                     "unlogged table: never replicated",
                     f"{q} is UNLOGGED. Unlogged tables are not WAL-logged, so no change events "
                     "will ever arrive for it.",
-                    f"ALTER TABLE {q} SET LOGGED (rewrites the table), or leave it out of the "
+                    f"ALTER TABLE {sq} SET LOGGED (rewrites the table), or leave it out of the "
                     "captured set.",
                 )
             )
@@ -158,8 +178,8 @@ def _partitioned(ctx: Context) -> list[Finding]:
             f"{t.qname} is partitioned and publication '{pub.name}' has publish_via_partition_root"
             " = false, so changes arrive under the leaf partitions' names, not the parent's, and "
             "new partitions show up as new streams.",
-            f"ALTER PUBLICATION {pub.name} SET (publish_via_partition_root = true) if consumers "
-            "want events under the parent's name.",
+            f"ALTER PUBLICATION {quote_ident(pub.name)} SET (publish_via_partition_root = true) "
+            "if consumers want events under the parent's name.",
         )
         for t in roots
     ]
@@ -181,7 +201,31 @@ def _generated(ctx: Context) -> list[Finding]:
                 "columns."
             )
         else:
-            if pub is not None and pub.gencols is not None:
+            has_list, listed = _column_list_state(ctx, t) if pub is not None else (False, [])
+            if pub is not None and pub.gencols is not None and has_list:
+                # With a column list the list alone decides: a stored generated column that it
+                # names is published whatever publish_generated_columns says, and one it does not
+                # name is not published even with publish_generated_columns = stored.
+                setting = {"n": "none", "s": "stored"}.get(pub.gencols, pub.gencols)
+                detail = (
+                    f"{t.qname} has generated columns. Publication '{pub.name}' has a column list "
+                    "for this table, so the list decides, not publish_generated_columns (now "
+                    f"{setting}): "
+                    + (
+                        f"it names the stored generated column(s) {', '.join(listed)}, which "
+                        "are published regardless of publish_generated_columns."
+                        if listed
+                        else "it names no stored generated column, so none is published, even "
+                        "with publish_generated_columns = stored."
+                    )
+                    + " Virtual generated columns are never published."
+                )
+                fix = (
+                    "Nothing to do if the list is what consumers expect; add or remove the "
+                    "generated column in the column list of "
+                    f"{t.sql_name} to change it."
+                )
+            elif pub is not None and pub.gencols is not None:
                 setting = {"n": "none", "s": "stored"}.get(pub.gencols, pub.gencols)
                 detail = (
                     f"{t.qname} has generated columns. Publication '{pub.name}' has "
@@ -197,8 +241,9 @@ def _generated(ctx: Context) -> list[Finding]:
                 fix = (
                     "Nothing to do."
                     if setting == "stored"
-                    else f"ALTER PUBLICATION {pub.name} SET (publish_generated_columns = stored) "
-                    "if consumers need stored generated columns."
+                    else f"ALTER PUBLICATION {quote_ident(pub.name)} SET "
+                    "(publish_generated_columns = stored) if consumers need stored generated "
+                    "columns."
                 )
             else:
                 detail = (
@@ -219,3 +264,18 @@ def _generated(ctx: Context) -> list[Finding]:
             )
         )
     return out
+
+
+def _column_list_state(ctx: Context, t) -> tuple[bool, list[str]]:
+    """(the publication has a column list for this table, the stored generated columns it names).
+    A partition can be published through an ancestor, so the ancestors' entries count too."""
+    pub = ctx.publication
+    rows = ctx.db.query(
+        "SELECT ARRAY(SELECT a.attname::text FROM pg_attribute a"
+        "             WHERE a.attrelid = pr.prrelid AND a.attnum = ANY(pr.prattrs)"
+        "               AND a.attgenerated = 's' ORDER BY a.attnum) AS stored"
+        " FROM pg_publication_rel pr"
+        " WHERE pr.prpubid = %s AND pr.prrelid::bigint = ANY(%s) AND pr.prattrs IS NOT NULL",
+        (pub.oid, [t.oid, *t.ancestors]),
+    )
+    return bool(rows), sorted({c for r in rows for c in r["stored"]})

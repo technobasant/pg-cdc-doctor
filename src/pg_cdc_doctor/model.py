@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from .util import quote_ident
+
 if TYPE_CHECKING:
     from .connect import Db
     from .debezium import DebeziumConfig
@@ -64,10 +66,17 @@ class TableInfo:
     has_generated: bool
     can_select: bool
     ancestors: tuple[int, ...] = ()
+    has_replident_index: bool = True  # an index with indisreplident (only meaningful for 'i')
 
     @property
     def qname(self) -> str:
+        """schema.table for subjects and titles. Not for SQL: use sql_name."""
         return f"{self.schema}.{self.name}"
+
+    @property
+    def sql_name(self) -> str:
+        """schema.table quoted so that the text can be pasted into psql."""
+        return f"{quote_ident(self.schema)}.{quote_ident(self.name)}"
 
 
 @dataclass(frozen=True)
