@@ -3,6 +3,19 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## 0.2.1 - 2026-12-01
+
+Documentation and package metadata only; the checks and their output are the same as in 0.2.0.
+
+### Changed
+
+- The README starts with the failures the tool looks for, each with a public write-up or a
+  measurement and the checks that report it, and with when to run it (before a consumer is
+  connected, in CI, on a schedule, before a failover or cutover). "Related tools" now separates
+  readiness checks that belong to one pipeline from slot monitoring, and adds pg_easy_replicate
+  and check_postgres.
+- The package description and keywords name Kafka Connect, the CDC services and failover.
+
 ## 0.2.0 - 2026-12-01
 
 Consumer profiles, runtime health, managed services, Kafka Connect, native logical replication,

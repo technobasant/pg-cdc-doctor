@@ -20,10 +20,10 @@ jobs:
   pg-cdc-doctor:
     runs-on: ubuntu-latest
     steps:
-      - uses: technobasant/pg-cdc-doctor@<full commit SHA> # v0.2.0
+      - uses: technobasant/pg-cdc-doctor@<full commit SHA> # v0.2.1
         with:
           dsn: ${{ secrets.PG_CDC_DSN }}
-          version: "0.2.0"
+          version: "0.2.1"
           args: --publication cdc_pub --slot cdc_slot --consumer debezium
           fail-on: fail
 ```
@@ -57,11 +57,11 @@ The Markdown report is also what a pull request comment can show. GitHub limits 
 
 ```yaml
       - id: doctor
-        uses: technobasant/pg-cdc-doctor@<full commit SHA> # v0.2.0
+        uses: technobasant/pg-cdc-doctor@<full commit SHA> # v0.2.1
         continue-on-error: true
         with:
           dsn: ${{ secrets.PG_CDC_DSN }}
-          version: "0.2.0"
+          version: "0.2.1"
       - if: github.event_name == 'pull_request' && steps.doctor.outputs.markdown-file != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +82,7 @@ Install the tool, run it, keep the JSON as an artifact, and let the exit code de
 cdc-readiness:
   image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
   script:
-    - uvx pg-cdc-doctor@0.2.0 check --dsn "$PG_CDC_DSN" --consumer debezium --format markdown --json-out report.json > report.md
+    - uvx pg-cdc-doctor@0.2.1 check --dsn "$PG_CDC_DSN" --consumer debezium --format markdown --json-out report.json > report.md
   artifacts:
     when: always
     paths: [report.json, report.md]

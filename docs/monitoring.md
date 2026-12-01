@@ -43,7 +43,7 @@ else
 fi
 ```
 
-Connection settings come from the libpq environment (`PGHOST`, `PGUSER`, `PGPASSFILE` or `~/.pgpass`) of the cron user, so no password appears on the command line. Pin the version (`uvx pg-cdc-doctor@0.2.0 check ...`) if the cron host should not follow new releases.
+Connection settings come from the libpq environment (`PGHOST`, `PGUSER`, `PGPASSFILE` or `~/.pgpass`) of the cron user, so no password appears on the command line. Pin the version (`uvx pg-cdc-doctor@0.2.1 check ...`) if the cron host should not follow new releases.
 
 Two files from two clusters in one textfile directory define the same series (`pgcdc_findings{severity="fail"}`) and node_exporter reports an error for the duplicates. Give each cluster its own host or node_exporter, or use the Pushgateway below, which keeps groups apart.
 
@@ -80,7 +80,7 @@ spec:
               command: ["/bin/sh", "-c"]
               args:
                 - |
-                  uvx pg-cdc-doctor@0.2.0 check --format prometheus \
+                  uvx pg-cdc-doctor@0.2.1 check --format prometheus \
                     --consumer debezium --publication cdc_pub --slot cdc_slot > /tmp/pgcdc.prom
                   code=$?
                   [ "$code" -le 1 ] || exit "$code"
