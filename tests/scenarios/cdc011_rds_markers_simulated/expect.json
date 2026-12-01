@@ -1,0 +1,21 @@
+{
+  "description": "Simulated Amazon RDS: the role rds_superuser and the placeholder setting rds.extensions. No real service was involved.",
+  "detail_contains": {
+    "CDC011": [
+      "rds.extensions",
+      "rds_superuser"
+    ]
+  },
+  "must": [
+    "CDC011:rds"
+  ],
+  "roles": [
+    "rds_superuser"
+  ],
+  "server_args": [
+    "rds.extensions="
+  ],
+  "severity": {
+    "CDC011": "info"
+  }
+}

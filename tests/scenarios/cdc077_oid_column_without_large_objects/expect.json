@@ -1,0 +1,11 @@
+{
+  "description": "An oid column in a database with no large objects may hold any OID: not flagged.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC077"
+  ]
+}

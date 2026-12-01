@@ -89,27 +89,31 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC011: managed service detected
 
 - **Severity:** info
-- **What it means:** The server is a managed PostgreSQL service (RDS, Aurora, Cloud SQL, AlloyDB, Azure, Neon, Supabase, Crunchy, Aiven or DigitalOcean).
-- **Why it matters for CDC:** Managed services change how CDC prerequisites are set and which statements are allowed.
-- **Fix:** Use the service-specific settings named in the other findings.
+- **What it means:** The server shows a setting, role, function or extension that a managed PostgreSQL service's documentation mentions (RDS, Aurora, Cloud SQL, AlloyDB, Azure, Supabase, Neon or Aiven). The finding names the service and the marker that matched.
+- **Why it matters for CDC:** Managed services change how the CDC prerequisites are set: ALTER SYSTEM is often unavailable and the knob is a parameter group, a flag or a console setting. The markers come from the vendors' documentation and have not been checked on live services, so detection is best-effort. Crunchy Bridge, DigitalOcean and Timescale document no SQL marker and are not detected.
+- **Fix:** Change settings through the service's own knobs. ALTER SYSTEM statements in the generated fix SQL are turned into a comment that names the service's setting.
 - **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication.html>
+- **See also:** [RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html), [Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.Logical.html), [Cloud SQL](https://docs.cloud.google.com/sql/docs/postgres/replication/configure-logical-replication), [AlloyDB](https://docs.cloud.google.com/alloydb/docs/reference/alloydb-flags), [Azure](https://learn.microsoft.com/en-us/azure/postgresql/configure-maintain/concepts-logical), [Supabase](https://supabase.com/docs/guides/database/custom-postgres-config), [Neon](https://neon.com/docs/guides/logical-replication-neon), [Aiven](https://aiven.io/docs/products/postgresql/howto/setup-logical-replication)
 
 ### CDC012: managed-service CDC risk
 
 - **Severity:** warn (per risk)
-- **What it means:** A known CDC limitation of the detected managed service applies to this server.
-- **Why it matters for CDC:** Managed services restrict replication settings, slot handling or failover in ways that can break a consumer.
-- **Fix:** Follow the service-specific fix named in the finding.
+- **What it means:** A CDC risk that the detected service's own documentation describes applies to this server's version or settings. Each finding names the risk and links the vendor page it comes from. The risks covered: an unread slot filling the storage (RDS, Aurora, Cloud SQL, Azure, Supabase, when max_slot_wal_keep_size is unlimited), slots lost on a high-availability failover (Azure), logical decoding from a replica (Aurora, Cloud SQL 15 and earlier), slots removed or not recovered (Neon, Aiven).
+- **Why it matters for CDC:** The managed services restrict slot handling, failover and replicas in ways the community documentation does not mention, and a stalled or lost slot breaks the consumer.
+- **Fix:** Follow the fix in the finding; it names the service's own setting where the vendor documents one.
 - **Versions:** 13-19
+- **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logicaldecoding-explanation.html>
 
 ### CDC013: DSN goes through a connection pooler
 
 - **Severity:** warn
-- **What it means:** The connection looks like it goes through a pooler (for example PgBouncer or a managed pooler endpoint).
-- **Why it matters for CDC:** A logical consumer needs a direct replication connection; a pooler cannot carry the replication protocol.
-- **Fix:** Connect the consumer to the database directly, not through the pooler.
+- **What it means:** The host or port of the DSN looks like a connection pooler: a Neon -pooler host, a Supabase pooler host, or port 6432 (PgBouncer's default).
+- **Why it matters for CDC:** A logical consumer opens a replication connection and keeps it open; Neon documents that this is not compatible with a pooler. This tool only runs SELECT and SHOW, which work through a pooler, so the check is about the DSN the consumer uses. It is a guess from the host name and port.
+- **Fix:** Connect the consumer to the database's direct connection string, not the pooled one.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/protocol-replication.html>
+- **See also:** [Neon](https://neon.com/docs/guides/logical-replication-neon), [PgBouncer config](https://www.pgbouncer.org/config.html)
 
 ## Role
 
@@ -284,9 +288,9 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC038: initial snapshot size
 
 - **Severity:** info
-- **What it means:** The captured tables hold this much data, which the consumer's initial snapshot has to read.
-- **Why it matters for CDC:** The size drives snapshot duration and the WAL that piles up behind the slot while it runs.
-- **Fix:** Plan the snapshot window and the slot's WAL budget for this volume.
+- **What it means:** The tables in scope hold this much data on disk (table plus TOAST, no indexes, unlogged tables left out), which the consumer's initial snapshot has to read. Partitions are counted once.
+- **Why it matters for CDC:** The size drives how long the snapshot takes and how much WAL piles up behind the slot while it runs. The figure includes dead space, so the snapshot may read less.
+- **Fix:** Plan the snapshot window and the slot's WAL budget for this volume, and compare it with max_slot_wal_keep_size.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-DBSIZE>
 
@@ -302,9 +306,9 @@ Exit codes of the optional inputs: `--standby-dsn` must point to a server that i
 ### CDC077: large objects are not replicated
 
 - **Severity:** warn (per table)
-- **What it means:** A captured table has columns that reference large objects (oid, lo) or the database has large objects.
-- **Why it matters for CDC:** Logical replication does not carry large object contents, so the target receives only the references.
-- **Fix:** Store the data in bytea columns, or replicate large objects by another route.
+- **What it means:** A table in scope has a column of type lo, or of type oid when the database has large objects (also through a domain over those types).
+- **Why it matters for CDC:** Logical replication does not carry large objects: the subscriber receives the oid values, not the contents. A column of type oid can hold any OID, so it is flagged only where large objects exist.
+- **Fix:** Store the data in bytea columns, or move the large objects to the target by another route.
 - **Versions:** 13-19
 - **PostgreSQL docs:** <https://www.postgresql.org/docs/current/logical-replication-restrictions.html>
 

@@ -1,0 +1,18 @@
+{
+  "description": "Simulated Aurora: a SQL function named aurora_version() plus the RDS role. Aurora wins over RDS. No real service was involved.",
+  "detail_contains": {
+    "CDC011": [
+      "function aurora_version",
+      "rds_superuser"
+    ]
+  },
+  "must": [
+    "CDC011:aurora"
+  ],
+  "must_not": [
+    "CDC011:rds"
+  ],
+  "roles": [
+    "rds_superuser"
+  ]
+}

@@ -97,6 +97,7 @@ _ALLOWED_FUNCTIONS = frozenset(
         "pg_is_in_recovery",
         "pg_last_wal_replay_lsn",
         "pg_partition_ancestors",
+        "pg_table_size",
         "pg_wal_lsn_diff",
         "unnest",
         "version",

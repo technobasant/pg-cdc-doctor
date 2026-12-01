@@ -1,0 +1,21 @@
+{
+  "description": "The database has a large object: oid, lo and a domain over oid columns are flagged; a text column is not.",
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "detail_contains": {
+    "CDC077": "not replicated"
+  },
+  "must": [
+    "CDC077:public.docs",
+    "CDC077:public.images",
+    "CDC077:public.wrapped"
+  ],
+  "must_not": [
+    "CDC077:public.plain"
+  ],
+  "severity": {
+    "CDC077": "warn"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Simulated Azure (placeholder setting azure.extensions): slots may not survive an HA failover (pg_failover_slots missing on 16 and earlier, sync_replication_slots off on 17+).",
+  "detail_contains": {
+    "CDC012": "learn.microsoft.com"
+  },
+  "must": [
+    "CDC011:azure",
+    "CDC012:failover_slots"
+  ],
+  "server_args": [
+    "azure.extensions="
+  ]
+}

@@ -145,6 +145,7 @@ def scripted(*, recovery=False, version=170007):
             ("FROM pg_class c", []),
             ("'pg_publication'::regclass", [{"attname": "pubname"}]),
             ("FROM pg_publication", []),
+            ("UNION ALL", []),  # the service detection query: no markers
         ]
     )
 
@@ -259,8 +260,8 @@ def test_the_stub_modules_find_nothing_yet(name):
     assert module.run(Context(FakeDb([]), 170007, "17.7", Options(), {})) == []
 
 
-def test_the_service_hooks_are_neutral_until_the_service_workstream_fills_them():
-    ctx = Context(FakeDb([]), 170007, "17.7", Options(), {})
+def test_the_service_hooks_are_neutral_on_a_plain_server():
+    ctx = Context(FakeDb([("UNION ALL", [])]), 170007, "17.7", Options(), {})
     assert service.detect(ctx) is None
     assert service.translate_fix(ctx, "SELECT 1;") == "SELECT 1;"
     assert service.run(ctx) == []

@@ -129,8 +129,8 @@ def test_every_area_has_a_check_and_the_report_uses_the_same_areas():
     assert report.AREAS is model.AREAS
 
 
-def test_docs_url_copes_with_an_empty_page_and_with_a_full_url():
-    assert CHECKS["CDC011"]["page"] == ""
+def test_docs_url_copes_with_an_empty_page_and_with_a_full_url(monkeypatch):
+    monkeypatch.setitem(CHECKS["CDC011"], "page", "")  # WS3 gave CDC011 a page; test the empty case
     assert docs_url("CDC011", 17) == ""
     assert docs_url("CDC011") == ""
     assert docs_url("CDC080", 17) == CHECKS["CDC080"]["page"]
