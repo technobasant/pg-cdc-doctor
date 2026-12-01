@@ -212,14 +212,21 @@ def translate_fix(ctx: Context, stmt: str) -> str:
     statement, and every statement on an unrecognised server, as it is."""
     if not ctx.service:
         return stmt
-    m = _ALTER_SYSTEM.match(stmt)
+    # Leading "--" lines (a check's note above its statement) are kept; the rest is matched.
+    lines = stmt.strip().splitlines()
+    lead = []
+    while lines and lines[0].lstrip().startswith("--"):
+        lead.append(lines.pop(0))
+    body = "\n".join(lines)
+    m = _ALTER_SYSTEM.match(body)
     if not m:
         return stmt
     verb, name, value = m.group(1).upper(), m.group(2), m.group(3)
     value = value.strip().strip("'") if value else None
     label = LABELS.get(ctx.service, ctx.service)
     how = _instruction(ctx.service, name, value, verb == "RESET")
-    return f"-- {label}: {how} (instead of: {stmt.strip()})"
+    instead = " ".join(body.split())
+    return "\n".join([*lead, f"-- {label}: {how} (instead of: {instead})"])
 
 
 # ----------------------------------------------------------------------------------------------

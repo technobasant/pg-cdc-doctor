@@ -149,7 +149,12 @@ runs:
         if [ ! -s "$md" ]; then
           echo "pg-cdc-doctor could not run (exit code $code). The step log has the error." > "$md"
         fi
+        # The report quotes object names from the database; a line in it must never be read as
+        # a workflow command, so commands are off while it is printed.
+        stop="pgcdc-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+        echo "::stop-commands::$stop"
         cat "$md"
+        echo "::$stop::"
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then cat "$md" >> "$GITHUB_STEP_SUMMARY"; fi
         {
           echo "exit-code=$code"

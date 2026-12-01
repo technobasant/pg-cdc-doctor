@@ -514,11 +514,11 @@ def _identity_problem(
     qn = _qname(t["schema"], t["name"])
     if not (pub.get("pubupdate") or pub.get("pubdelete")):
         return None
-    # The subscriber's own key: its replica identity index, or its primary key; from 16 the
-    # primary key also serves a table whose replica identity is FULL or NOTHING.
-    own = {"d": tt["pk"], "i": tt["ri"]}.get(tt["replident"], [])
-    if not own and tmajor >= 16:
-        own = tt["pk"] or tt["ri"]
+    # The subscriber's own key: its replica identity index, else its primary key. The apply
+    # worker falls back to the primary key on every supported version (logicalrep_rel_open:
+    # "fallback to PK if no replica identity"), also when the replica identity is FULL or
+    # NOTHING; 16 adds other usable indexes for a FULL publisher table (below).
+    own = {"d": tt["pk"], "i": tt["ri"]}.get(tt["replident"], []) or tt["pk"]
     if t["replident"] == "f":
         if own:
             return None
@@ -676,16 +676,19 @@ def _behind(pub_value: int | None, sub_value: int | None, increment: int) -> boo
 
 def _owned_sequences(ctx: Context, oids: list[int]) -> list[dict[str, Any]]:
     """Sequences owned by (or an identity column of) the given tables, with the publisher's
-    last_value; one that was never used has last_value NULL and is skipped."""
+    last_value. pg_sequences shows last_value NULL both for a sequence never used (skipped) and
+    for one this role may not read (kept, readable false)."""
     return ctx.db.query(
         "SELECT DISTINCT sq.schemaname::text AS schema, sq.sequencename::text AS name,"
-        " sq.last_value::bigint AS last_value, sq.increment_by::bigint AS increment_by"
+        " sq.last_value::bigint AS last_value, sq.increment_by::bigint AS increment_by,"
+        " has_sequence_privilege(s.oid, 'SELECT,USAGE') AS readable"
         " FROM pg_depend d JOIN pg_class s ON s.oid = d.objid AND s.relkind = 'S'"
         " JOIN pg_namespace n ON n.oid = s.relnamespace"
         " JOIN pg_sequences sq ON sq.schemaname = n.nspname AND sq.sequencename = s.relname"
         " WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass"
         " AND d.deptype IN ('a', 'i') AND d.refobjid = ANY(%s::oid[])"
-        " AND sq.last_value IS NOT NULL ORDER BY 1, 2",
+        " AND (sq.last_value IS NOT NULL OR NOT has_sequence_privilege(s.oid, 'SELECT,USAGE'))"
+        " ORDER BY 1, 2",
         (oids,),
     )
 
@@ -693,18 +696,44 @@ def _owned_sequences(ctx: Context, oids: list[int]) -> list[dict[str, Any]]:
 def _sequences_before_19(ctx: Context, g: dict[str, Any], sc: dict[str, Any]) -> list[Finding]:
     assert ctx.target is not None
     oids = [t["oid"] for t in _scope_tables(g, sc)]
-    seqs = _owned_sequences(ctx, oids) if oids else []
-    if not seqs:
+    owned = _owned_sequences(ctx, oids) if oids else []
+    if not owned:
         return []
-    mine = {
-        (r["schema"], r["name"]): r["last_value"]
-        for r in ctx.target.query(
-            "SELECT schemaname::text AS schema, sequencename::text AS name,"
-            " last_value::bigint AS last_value FROM pg_sequences"
-            " WHERE (schemaname, sequencename) IN (SELECT * FROM unnest(%s::text[], %s::text[]))",
+    seqs = [s for s in owned if s.get("readable", True)]
+    unreadable = [
+        f"{_qname(s['schema'], s['name'])} (publisher)"
+        for s in owned
+        if not s.get("readable", True)
+    ]
+    rows = (
+        ctx.target.query(
+            "SELECT sq.schemaname::text AS schema, sq.sequencename::text AS name,"
+            " sq.last_value::bigint AS last_value,"
+            " has_sequence_privilege(c.oid, 'SELECT,USAGE') AS readable"
+            " FROM pg_sequences sq JOIN pg_namespace n ON n.nspname = sq.schemaname"
+            " JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = sq.sequencename"
+            " WHERE (sq.schemaname, sq.sequencename) IN"
+            " (SELECT * FROM unnest(%s::text[], %s::text[]))",
             ([s["schema"] for s in seqs], [s["name"] for s in seqs]),
         )
-    }
+        if seqs
+        else []
+    )
+    mine = {(r["schema"], r["name"]): r["last_value"] for r in rows if r.get("readable", True)}
+    # A NULL the role may not read is unknown, not "behind": no setval that could lower it.
+    unreadable += [
+        f"{_qname(r['schema'], r['name'])} (subscriber)"
+        for r in rows
+        if not r.get("readable", True)
+    ]
+    note = (
+        f" {len(unreadable)} sequence(s) could not be read by this role (no SELECT or USAGE "
+        f"privilege), compare them by hand: {', '.join(unreadable[:10])}"
+        + (f" and {len(unreadable) - 10} more" if len(unreadable) > 10 else "")
+        + "."
+        if unreadable
+        else ""
+    )
     behind = [
         s
         for s in seqs
@@ -713,6 +742,19 @@ def _sequences_before_19(ctx: Context, g: dict[str, Any], sc: dict[str, Any]) ->
     ]
     subject = sc["name"] or "sequences"
     if not behind:
+        if unreadable:
+            return [
+                finding(
+                    ctx,
+                    "CDC073",
+                    "info",
+                    subject,
+                    f"{len(unreadable)} sequence(s) of the published tables could not be compared",
+                    f"No readable sequence is behind the publisher.{note}",
+                    "Grant SELECT on the sequences to the checking role, or compare last_value "
+                    "on both sides as a role that can read them.",
+                )
+            ]
         return [
             finding(
                 ctx,
@@ -745,7 +787,7 @@ def _sequences_before_19(ctx: Context, g: dict[str, Any], sc: dict[str, Any]) ->
             "are not replicated, set them before cutover",
             "Logical replication does not carry sequence values before PostgreSQL 19, so the "
             "subscriber's sequences stay where they were: after cutover its first INSERTs would "
-            "reuse ids the publisher already handed out. " + "; ".join(lines) + more + ".",
+            "reuse ids the publisher already handed out. " + "; ".join(lines) + more + "." + note,
             "Stop writes on the publisher, read each sequence again, and set the same value on "
             "the subscriber with setval (the statements in the fix script run on the TARGET).",
             fix_sql=sql,

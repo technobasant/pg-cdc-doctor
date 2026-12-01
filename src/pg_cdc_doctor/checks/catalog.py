@@ -409,9 +409,10 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Before 17 a logical slot exists only on the server that created it. After the "
         "standby is promoted there is no slot, so the consumer has to take a new snapshot, and "
         "changes between its last position and the promotion are lost to it. PostgreSQL 17 added "
-        "failover of logical slots. The PostgreSQL 13 to 16 documentation has no sentence that "
-        "says slots are not carried; the rule rests on the PostgreSQL 17 release notes "
-        "('Enable the failover of logical slots') and on the 17 documentation of the feature.",
+        "failover of logical slots. Measured on 13, 14, 15 and 16: after the standby was "
+        "promoted the slot did not exist on it; on 17 a slot created with failover = true was "
+        "there and decoded (tests/measure_cdc050.py). The 13 to 16 documentation has no "
+        "sentence that says so.",
         "fix": "Upgrade to PostgreSQL 17 or later and create the slot with failover = true; or "
         "plan a re-snapshot after every failover; or copy slots to standbys with an extension "
         "(pg_failover_slots, named in shared_preload_libraries, turns this finding into ok; the "
@@ -710,9 +711,9 @@ VERSION_NOTES: list[str] = [
     '"synchronized_standby_slots" does not exist` (or `cannot specify logical replication '
     "slot ...`, or `... does not have active_pid`); one bad name in a list is enough, and "
     "emptying the setting unblocks it. Only the first case is in the documentation.",
-    "CDC050 rests on the PostgreSQL 17 release notes ('Enable the failover of logical slots'); "
-    "the PostgreSQL 13 to 16 documentation has no sentence that says logical slots are not "
-    "carried to a standby.",
+    "CDC050 is measured: after a promotion on 13 to 16 the logical slot was gone, on 17 a "
+    "failover slot survived (tests/measure_cdc050.py); the 13 to 16 documentation has no "
+    "sentence that says logical slots are not carried to a standby.",
     "Debezium: property names and defaults are those of the 3.7 PostgreSQL connector page "
     "(`plugin.name` defaults to decoderbufs, `slot.name` to debezium, `publication.name` to "
     "dbz_publication, `publication.autocreate.mode` to all_tables, `slot.failover` to false, "

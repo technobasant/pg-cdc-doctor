@@ -342,8 +342,8 @@ class DebeziumConfig:
 def from_connect(name: str, config: dict[str, object]) -> DebeziumConfig:
     """The live configuration of connector `name` as returned by the Kafka Connect REST API.
 
-    Kafka Connect hides password values in its responses; a value whose key looks secret is dropped
-    here anyway, so a secret that a worker did return is never held by this object."""
+    Kafka Connect returns password values in plain text unless the worker uses a config provider;
+    a value whose key looks secret is dropped here, so this object never holds one."""
     props = {str(k): _coerce(v, str(k)) for k, v in config.items() if not is_secret_key(str(k))}
     cfg = DebeziumConfig(props=props, source=f"connect:{name}")
     cfg.validate()

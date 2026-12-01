@@ -50,7 +50,7 @@ def _one_line(text: str) -> str:
 
 
 def _label(f: Finding) -> str:
-    subject = f" {f.subject}" if f.subject else ""
+    subject = f" {_one_line(f.subject)}" if f.subject else ""
     return f"-- {f.id}{subject}: {_one_line(f.title)}"
 
 

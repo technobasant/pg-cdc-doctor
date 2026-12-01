@@ -39,7 +39,10 @@ TIMEOUT_SECONDS = 10.0
 MAX_BYTES = 8 * 1024 * 1024
 POSTGRES_CLASS = "io.debezium.connector.postgresql.PostgresConnector"
 
-_SECRETISH = re.compile(r"(?i)\b(pass(?:word|wd)?|secret|token)\b(\s*[=:]\s*)\S+")
+# key=value, key: value and JSON "key": "value" (the quote after the key and around the value).
+_SECRETISH = re.compile(
+    r"(?i)\b(pass(?:word|wd)?|secret|token)\b(\"?\s*[=:]\s*)(\"(?:[^\"\\]|\\.)*\"|[^\s,}]+)"
+)
 
 
 class RestError(Exception):
@@ -48,6 +51,16 @@ class RestError(Exception):
     def __init__(self, message: str, status: int | None = None):
         super().__init__(message)
         self.status = status
+
+
+def strip_userinfo(url: str) -> str:
+    """The URL without any user:password@ part; "--connect-url" when it cannot be parsed."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = parts.netloc.rpartition("@")[2]
+        return urllib.parse.urlunsplit((parts.scheme, host, parts.path, "", ""))
+    except ValueError:
+        return "--connect-url"
 
 
 def redact(text: str) -> str:
@@ -241,7 +254,7 @@ class ConnectorView:
     """One connector of the cluster: its live config and status."""
 
     name: str
-    config: dict[str, str]
+    config: dict[str, str] = field(repr=False)  # may hold secrets: never in a repr or traceback
     status: dict[str, Any]
     kind: str = ""  # "source" / "sink"
 
@@ -343,6 +356,8 @@ def open_session(url: str, wanted: str | None, dbname: str) -> ConnectSession:
         session.all_connectors = _views(session.client.connectors())
     except RestError as exc:
         session.error = str(exc)
+        if session.client is None:  # refused before the URL was cleaned: never show it raw
+            session.url = strip_userinfo(url)
         return session
     if wanted is not None:
         view = session.all_connectors.get(wanted)

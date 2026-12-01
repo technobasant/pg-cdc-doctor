@@ -22,14 +22,14 @@ _QUOTE_TEXT = """\
     window with xmlattributes xmlconcat xmlelement xmlexists xmlforest xmlnamespaces
     xmlparse xmlpi xmlroot xmlserialize xmltable"""
 _QUOTE_WORDS = frozenset(_QUOTE_TEXT.split())
-_PLAIN_IDENT = re.compile(r"^[a-z_][a-z0-9_$]*$")
+_PLAIN_IDENT = re.compile(r"[a-z_][a-z0-9_$]*")
 
 
 def quote_ident(name: str) -> str:
     """Quote a name for use in SQL the way quote_ident() does: leave it bare only when it is
     lower-case letters, digits, underscore or dollar and not a keyword; otherwise wrap it in double
     quotes and double any embedded double quote."""
-    if _PLAIN_IDENT.match(name) and name not in _QUOTE_WORDS:
+    if _PLAIN_IDENT.fullmatch(name) and name not in _QUOTE_WORDS:
         return name
     return '"' + name.replace('"', '""') + '"'
 

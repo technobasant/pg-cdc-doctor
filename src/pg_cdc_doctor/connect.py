@@ -87,6 +87,7 @@ _ALLOWED_FUNCTIONS = frozenset(
         "current_setting",
         "extract",
         "has_database_privilege",
+        "has_sequence_privilege",
         "has_table_privilege",
         "left",
         "make_interval",
