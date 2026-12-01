@@ -103,6 +103,23 @@ jobs:
       - run: uv sync --locked
       - run: uv run python tests/harness_connect.py 17
 
+  # Native logical replication scenarios (tests/harness_subscriber.py): a publisher, a
+  # subscriber and, for the failover cases, a standby, on 16 (no failover slots) and 17 (failover
+  # slots). The normal scenario jobs skip these scenarios.
+  native:
+    name: Native logical replication scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: uv run python tests/harness_subscriber.py --versions 16 17
+
   # Builds what the release workflow publishes and installs the wheel the way a user would.
   package:
     name: Package as published
