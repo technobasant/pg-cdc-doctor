@@ -11,7 +11,7 @@ from fakes import FakeDb
 from pg_cdc_doctor import cli, profiles
 from pg_cdc_doctor.checks.catalog import CHECKS, docs_url
 from pg_cdc_doctor.connect import ConnectError
-from pg_cdc_doctor.model import Context, Finding, Options
+from pg_cdc_doctor.model import ON_TARGET, Context, Finding, Options
 
 SECRET = "hunter2-very-secret"
 
@@ -346,6 +346,30 @@ def test_fix_sql_refuses_an_existing_file_before_connecting(world, tmp_path, cap
     assert "already exists; not overwriting" in capsys.readouterr().err
     assert path.read_text() == "keep me"
     assert world.opened == []
+
+
+def test_fix_sql_writes_subscriber_statements_to_a_second_file(world, tmp_path, capsys):
+    path = tmp_path / "fix.sql"
+    sub = f"{ON_TARGET}\nALTER SUBSCRIPTION s ENABLE;"
+    world.findings = [
+        fnd("CDC030", "fail", "a", ["ALTER TABLE public.a REPLICA IDENTITY FULL;"], "online"),
+        fnd("CDC078", "warn", "s", [sub], "online"),
+    ]
+    cli.main(["check", "--dsn", "d", "--target-dsn", "t", "--fix-sql", str(path)])
+    err = capsys.readouterr().err
+    second = tmp_path / "fix.target.sql"
+    assert "ALTER SUBSCRIPTION" not in path.read_text()
+    assert "ALTER SUBSCRIPTION s ENABLE;" in second.read_text()
+    assert f"subscriber fix script written to {second}" in err
+
+
+def test_fix_sql_refuses_an_existing_subscriber_file_before_connecting(world, tmp_path, capsys):
+    path = tmp_path / "fix.sql"
+    (tmp_path / "fix.target.sql").write_text("keep me")
+    assert cli.main(["check", "--dsn", "d", "--target-dsn", "t", "--fix-sql", str(path)]) == 2
+    assert "fix.target.sql already exists" in capsys.readouterr().err
+    assert world.opened == []
+    assert not path.exists()
 
 
 def test_fix_sql_refuses_a_dangling_symlink(world, tmp_path, capsys):

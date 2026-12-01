@@ -36,6 +36,10 @@ AREAS: tuple[tuple[str, str], ...] = (
 # effect), destructive (drops something; written commented out). "" means no SQL is offered.
 FIX_KINDS = ("", "online", "restart", "destructive")
 
+# First line of a fix_sql statement that belongs on the subscriber (--target-dsn), not on the
+# server behind --dsn. fixsql routes such statements to a second script.
+ON_TARGET = "-- run on the TARGET (the subscriber), not on the publisher"
+
 
 @dataclass(frozen=True)
 class Finding:

@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
-from ..model import Context, Finding
+from ..model import ON_TARGET, Context, Finding
 from ..util import format_size, quote_ident, quote_literal
 from . import failover as failover_checks
 from ._base import finding
@@ -31,7 +31,7 @@ _STATE_NAMES = {
     "s": "synchronized",
     "r": "ready",
 }
-_ON_TARGET = "-- run on the TARGET (the subscriber), not on the publisher"
+_ON_TARGET = ON_TARGET
 _SETTINGS = (
     "max_logical_replication_workers",
     "max_worker_processes",

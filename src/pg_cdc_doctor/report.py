@@ -30,6 +30,8 @@ class Report:
     ignored: list[Finding] = field(default_factory=list)
     # The SQL script rendered for --fix-sql (None without the flag). Only main() writes it.
     fix_script: str | None = None
+    # The subscriber's script (fixsql.target_path of --fix-sql), when a finding has one.
+    fix_script_target: str | None = None
     # Run facts the Prometheus output reads but the findings do not carry. The CLI fills
     # "runtime_slots" from ctx.facts (see render_prometheus for the shape); empty otherwise.
     metrics: dict[str, Any] = field(default_factory=dict)

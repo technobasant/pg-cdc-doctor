@@ -678,9 +678,12 @@ VERSION_NOTES: list[str] = [
     "the checkpointer does it asynchronously). With wal_level = minimal slot creation is "
     "refused. CDC001 is therefore a fail for `minimal` on every version, a fail for `replica` "
     "on 13 to 18, and a warn for `replica` on 19; its scenarios are `cdc001_pg19_replica_slot` "
-    "and `cdc001_pg19_replica_noslot`. No check reads `pg_stat_subscription_stats` or "
-    "`pg_stat_replication_slots`, the two views whose columns changed on 19, and the columns "
-    "the checks read from `pg_replication_slots` are unchanged.",
+    "and `cdc001_pg19_replica_noslot`. Two views changed columns on 19. "
+    "`pg_stat_subscription_stats` splits `sync_error_count` into `sync_seq_error_count` and "
+    "`sync_table_error_count` and adds `confl_update_deleted`; CDC074 reads the columns each "
+    "version has (apply and sync errors from 15, the `confl_*` conflict counts from 18) and sums "
+    "the two sync counts on 19. CDC026 reads the spill columns of `pg_stat_replication_slots`, "
+    "which are unchanged. The columns the checks read from `pg_replication_slots` are unchanged.",
     "The UPDATE and DELETE errors that CDC030 describes (`cannot update table ... because it "
     "does not have a replica identity and publishes updates`, and the delete form) are word for "
     "word the same on 13 to 19; the harness runs them on each version and the finding quotes "

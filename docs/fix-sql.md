@@ -18,7 +18,11 @@ A header with the tool version, the server version and the time, then up to thre
 
 Each statement has a `-- CDCxxx subject: title` line above it, so you can map it back to the finding (`pg-cdc-doctor explain CDCxxx` says what the check means). Identical statements from several findings are written once. When an `ALTER SYSTEM` statement is in the online section, the file adds `SELECT pg_reload_conf();` after it.
 
-The header says how to run the file. Without `ALTER SYSTEM` it is `psql -v ON_ERROR_STOP=1 -1 -f fix.sql`: one transaction, so a failing statement leaves nothing half applied. With `ALTER SYSTEM` it is `psql -v ON_ERROR_STOP=1 -f fix.sql` without `-1`, because `ALTER SYSTEM` cannot run inside a transaction block.
+The header says how to run the file. Without `ALTER SYSTEM` or a `SUBSCRIPTION` command it is `psql -v ON_ERROR_STOP=1 -1 -f fix.sql`: one transaction, so a failing statement leaves nothing half applied. With either it is `psql -v ON_ERROR_STOP=1 -f fix.sql` without `-1`, because PostgreSQL refuses `ALTER SYSTEM`, `ALTER SUBSCRIPTION ... REFRESH`, `ALTER SUBSCRIPTION ... SET (failover = ...)`, and `CREATE` or `DROP SUBSCRIPTION` when they create or drop a slot, inside a transaction block (the tool drops `-1` for every `SUBSCRIPTION` command rather than tell the cases apart); psql then runs each statement on its own and stops at the first error.
+
+## The subscriber's script
+
+With `--target-dsn`, the native logical replication checks (CDC070 to CDC079) can suggest statements that belong on the subscriber: worker settings, `ALTER SUBSCRIPTION ... REFRESH PUBLICATION`, sequence values, the `DISABLE`, `SET (failover = true)`, `ENABLE` sequence of CDC078. They are never written to `fix.sql`, which you run against the publisher. They go to a second file next to it, `fix.target.sql` (the name with `.target` before the extension), whose header says to run it against the subscriber; `fix.sql` names that file in its own header. Each of these statements also starts with the comment `-- run on the TARGET (the subscriber), not on the publisher`. The tool refuses to run when either file already exists, and it does not translate the subscriber's statements for a managed service: the service it detects is the publisher's.
 
 If no finding has a statement to offer, the file says so and points at each finding's own fix text.
 

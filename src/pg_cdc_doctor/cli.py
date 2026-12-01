@@ -291,6 +291,10 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
             report.metrics["runtime_slots"] = list(slots)
         if args.fix_sql:
             report.fix_script = fixsql.render(kept, ctx, filename=args.fix_sql)
+            if fixsql.has_target(kept):
+                report.fix_script_target = fixsql.render(
+                    kept, ctx, filename=fixsql.target_path(args.fix_sql), where="target"
+                )
     finally:
         db.close()
         if standby is not None:
@@ -338,9 +342,13 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)  # argparse exits with 2 on usage errors
     if args.command == "explain":
         return explain(args.check_id)
-    if args.fix_sql and os.path.lexists(args.fix_sql):
-        print(f"error: --fix-sql: {args.fix_sql} already exists; not overwriting", file=sys.stderr)
-        return 2
+    if args.fix_sql:
+        # The subscriber's script only exists with --target-dsn (only native checks write one).
+        paths = [args.fix_sql] + ([fixsql.target_path(args.fix_sql)] if args.target_dsn else [])
+        for path in paths:
+            if os.path.lexists(path):
+                print(f"error: --fix-sql: {path} already exists; not overwriting", file=sys.stderr)
+                return 2
     try:
         report, code = run_check(args)
     except ConnectError as exc:
@@ -378,18 +386,23 @@ def main(argv: list[str] | None = None) -> int:
                 f"error: --json-out: cannot write {args.json_out}: {exc.strerror}", file=sys.stderr
             )
             return 2
-    if report.fix_script is not None:
+    scripts = [(args.fix_sql, report.fix_script, "fix script")]
+    if report.fix_script_target is not None:
+        scripts.append(
+            (fixsql.target_path(args.fix_sql), report.fix_script_target, "subscriber fix script")
+        )
+    for path, text, what in scripts:
+        if text is None:
+            continue
         try:
-            _write_fix_script(args.fix_sql, report.fix_script)
+            _write_fix_script(path, text)
         except FileExistsError:
-            print(
-                f"error: --fix-sql: {args.fix_sql} already exists; not overwriting", file=sys.stderr
-            )
+            print(f"error: --fix-sql: {path} already exists; not overwriting", file=sys.stderr)
             return 2
         except OSError as exc:
-            print(f"error: --fix-sql: cannot write {args.fix_sql}: {exc.strerror}", file=sys.stderr)
+            print(f"error: --fix-sql: cannot write {path}: {exc.strerror}", file=sys.stderr)
             return 2
-        print(f"fix script written to {args.fix_sql}", file=sys.stderr)
+        print(f"{what} written to {path}", file=sys.stderr)
     return code
 
 

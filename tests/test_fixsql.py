@@ -9,7 +9,7 @@ from fakes import FakeDb
 
 from pg_cdc_doctor import fixsql
 from pg_cdc_doctor.checks import service
-from pg_cdc_doctor.model import Context, Finding, Options
+from pg_cdc_doctor.model import ON_TARGET, Context, Finding, Options
 from pg_cdc_doctor.util import quote_literal
 
 NOW = datetime(2026, 12, 1, 9, 30, 15, tzinfo=timezone.utc)
@@ -58,7 +58,7 @@ def test_alter_system_drops_the_transaction_flag():
     )
     assert "-- Run with: psql -v ON_ERROR_STOP=1 -f fix.sql" in out
     assert "ON_ERROR_STOP=1 -1" not in out
-    assert "ALTER SYSTEM cannot run inside a transaction block" in out
+    assert "ALTER SYSTEM and the SUBSCRIPTION commands cannot run inside a" in out
 
 
 def test_alter_system_in_lower_case_or_indented_is_still_found():
@@ -337,3 +337,79 @@ def test_quote_literal_doubles_single_quotes(raw, quoted):
 def test_a_slot_name_with_a_quote_stays_inside_its_literal():
     stmt = f"SELECT pg_drop_replication_slot({quote_literal(chr(100) + chr(39) + 'x')});"
     assert stmt == "SELECT pg_drop_replication_slot('d''x');"
+
+
+# ------------------------------------------------------------------- the subscriber's script
+
+SUB = [
+    f"{ON_TARGET}; one at a time\nALTER SUBSCRIPTION s DISABLE;",
+    f"{ON_TARGET}\nALTER SUBSCRIPTION s SET (failover = true);",
+    f"{ON_TARGET}\nALTER SUBSCRIPTION s ENABLE;",
+]
+
+
+def test_target_path_adds_target_before_the_extension():
+    assert fixsql.target_path("fix.sql") == "fix.target.sql"
+    assert fixsql.target_path("out/fix") == "out/fix.target.sql"
+    assert fixsql.target_path("a.b.sql") == "a.b.target.sql"
+
+
+def test_subscriber_statements_never_reach_the_source_script():
+    findings = [
+        fnd("CDC030", ["ALTER TABLE t REPLICA IDENTITY FULL;"], "online"),
+        fnd("CDC078", SUB, "online", subject="s"),
+    ]
+    src = script(findings, filename="fix.sql")
+    assert "ALTER SUBSCRIPTION" not in src
+    assert "ALTER TABLE t REPLICA IDENTITY FULL;" in src
+    assert "Statements for the subscriber are in a second file, fix.target.sql." in src
+
+
+def test_the_subscriber_script_holds_only_subscriber_statements_in_order():
+    findings = [
+        fnd("CDC030", ["ALTER TABLE t REPLICA IDENTITY FULL;"], "online"),
+        fnd("CDC078", SUB, "online", subject="s"),
+    ]
+    tgt = script(findings, filename="fix.target.sql", where="target")
+    assert "ALTER TABLE" not in tgt
+    assert pos(tgt, "DISABLE;") < pos(tgt, "SET (failover = true);") < pos(tgt, "ENABLE;")
+    assert "for the SUBSCRIBER (--target-dsn)" in tgt.splitlines()[0]
+    assert "never against the publisher" in tgt
+
+
+def test_alter_subscription_drops_the_transaction_flag():
+    tgt = script([fnd("CDC078", SUB, "online", subject="s")], filename="t.sql", where="target")
+    assert "-- Run with: psql -v ON_ERROR_STOP=1 -f t.sql" in tgt
+    assert "ON_ERROR_STOP=1 -1" not in tgt
+
+
+def test_a_subscriber_script_without_subscription_commands_keeps_the_transaction():
+    sql = [f"{ON_TARGET}\nSELECT setval('public.s', 42, true);"]
+    tgt = script([fnd("CDC073", sql, "online")], filename="t.sql", where="target")
+    assert "-- Run with: psql -v ON_ERROR_STOP=1 -1 -f t.sql" in tgt
+
+
+def test_subscriber_statements_are_not_translated_for_the_publishers_service(monkeypatch):
+    monkeypatch.setattr(service, "translate_fix", lambda ctx, stmt: "-- translated\n" + stmt)
+    sql = [f"{ON_TARGET}\nALTER SYSTEM SET max_worker_processes = 16;"]
+    tgt = script([fnd("CDC070", sql, "restart")], where="target")
+    assert "-- translated" not in tgt
+    assert "ALTER SYSTEM SET max_worker_processes = 16;" in tgt
+
+
+def test_the_subscriber_script_gets_no_automatic_reload():
+    sql = [f"{ON_TARGET}\nALTER SYSTEM SET max_sync_workers_per_subscription = 4;"]
+    tgt = script([fnd("CDC070", sql, "online")], where="target")
+    assert "pg_reload_conf" not in tgt
+
+
+def test_has_target_only_for_marked_statements():
+    assert fixsql.has_target([fnd("CDC078", SUB, "online")])
+    assert not fixsql.has_target(
+        [fnd("CDC030", ["ALTER TABLE t REPLICA IDENTITY FULL;"], "online")]
+    )
+
+
+def test_without_subscriber_statements_the_source_header_names_no_second_file():
+    src = script([fnd("CDC030", ["ALTER TABLE t REPLICA IDENTITY FULL;"], "online")])
+    assert "second file" not in src
