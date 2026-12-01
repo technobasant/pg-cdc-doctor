@@ -74,7 +74,7 @@ BASE_SETTINGS = {
     "max_prepared_transactions": "5",
     "max_slot_wal_keep_size": "5GB",
 }
-DEFAULT_VERSIONS = "13 14 15 16 17 18"
+DEFAULT_VERSIONS = "13 14 15 16 17 18 19"
 
 
 def versions() -> list[str]:

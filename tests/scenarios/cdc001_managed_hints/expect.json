@@ -1,5 +1,5 @@
 {
-  "description": "wal_level = replica on a server that looks like RDS, Cloud SQL and Azure (simulated with the role rds_superuser and placeholder settings); the fix names each knob.",
+  "description": "wal_level = replica on a server that looks like RDS, Cloud SQL and Azure (simulated with the role rds_superuser and placeholder settings); the fix names each knob. A fail up to PostgreSQL 18, a warn on 19.",
   "fix_contains": {
     "CDC001": [
       "rds.logical_replication",

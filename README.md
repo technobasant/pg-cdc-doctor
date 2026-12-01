@@ -5,7 +5,7 @@ a logical-replication CDC consumer (Debezium or any pgoutput client) from starti
 server settings, the connecting role, replication slots, tables without a usable replica identity,
 publication definitions, failover and standby settings (PostgreSQL 17 and later), and a Debezium
 connector configuration compared with the database. Every finding has a stable ID (CDC001 to
-CDC066), a severity, an explanation and a fix. It runs on PostgreSQL 13 to 18.
+CDC066), a severity, an explanation and a fix. It runs on PostgreSQL 13 to 19.
 
 ## Install
 
@@ -200,48 +200,48 @@ catalog in `src/pg_cdc_doctor/checks/catalog.py`.
 
 | ID | Area | Finding | PostgreSQL |
 |---|---|---|---|
-| CDC001 | Server | wal_level is not logical | 13-18 |
-| CDC002 | Server | no free replication slots | 13-18 |
-| CDC003 | Server | no free WAL sender processes | 13-18 |
-| CDC004 | Server | max_slot_wal_keep_size is unbounded | 13-18 |
-| CDC005 | Server | wal_sender_timeout is 0 | 13-18 |
-| CDC006 | Role | connecting role cannot replicate | 13-18 |
-| CDC007 | Role | role lacks SELECT on a captured table | 13-18 |
-| CDC008 | Server | prepared transactions exist | 13-18 |
-| CDC009 | Server | long-running transactions | 13-18 |
-| CDC010 | Server | server version | 13-18 |
-| CDC020 | Replication slots | slot WAL status | 13-18 |
-| CDC021 | Replication slots | inactive logical slot | 13-18 |
-| CDC022 | Replication slots | slot retains more WAL than the limit | 13-18 |
-| CDC023 | Replication slots | named slot | 13-18 |
-| CDC030 | Tables | no primary key and replica identity DEFAULT | 13-18 |
-| CDC031 | Tables | replica identity NOTHING, or USING INDEX with the index gone | 13-18 |
-| CDC032 | Tables | replica identity FULL | 13-18 |
-| CDC033 | Tables | TOASTed values omitted on UPDATE | 13-18 |
-| CDC034 | Tables | unlogged table | 13-18 |
-| CDC035 | Tables | partitioned table published by leaf partition | 13-18 |
-| CDC040 | Publication | publication does not exist | 13-18 |
-| CDC041 | Publication | publication does not publish an action | 13-18 |
-| CDC042 | Publication | column list does not cover the replica identity | 15-18 |
-| CDC043 | Publication | row filter uses a column outside the replica identity | 15-18 |
-| CDC044 | Publication | listed table is not in the publication | 13-18 |
-| CDC045 | Tables | generated columns | 13-18 (publish_generated_columns: 18) |
+| CDC001 | Server | wal_level is not logical | 13-19 |
+| CDC002 | Server | no free replication slots | 13-19 |
+| CDC003 | Server | no free WAL sender processes | 13-19 |
+| CDC004 | Server | max_slot_wal_keep_size is unbounded | 13-19 |
+| CDC005 | Server | wal_sender_timeout is 0 | 13-19 |
+| CDC006 | Role | connecting role cannot replicate | 13-19 |
+| CDC007 | Role | role lacks SELECT on a captured table | 13-19 |
+| CDC008 | Server | prepared transactions exist | 13-19 |
+| CDC009 | Server | long-running transactions | 13-19 |
+| CDC010 | Server | server version | 13-19 |
+| CDC020 | Replication slots | slot WAL status | 13-19 |
+| CDC021 | Replication slots | inactive logical slot | 13-19 |
+| CDC022 | Replication slots | slot retains more WAL than the limit | 13-19 |
+| CDC023 | Replication slots | named slot | 13-19 |
+| CDC030 | Tables | no primary key and replica identity DEFAULT | 13-19 |
+| CDC031 | Tables | replica identity NOTHING, or USING INDEX with the index gone | 13-19 |
+| CDC032 | Tables | replica identity FULL | 13-19 |
+| CDC033 | Tables | TOASTed values omitted on UPDATE | 13-19 |
+| CDC034 | Tables | unlogged table | 13-19 |
+| CDC035 | Tables | partitioned table published by leaf partition | 13-19 |
+| CDC040 | Publication | publication does not exist | 13-19 |
+| CDC041 | Publication | publication does not publish an action | 13-19 |
+| CDC042 | Publication | column list does not cover the replica identity | 15-19 |
+| CDC043 | Publication | row filter uses a column outside the replica identity | 15-19 |
+| CDC044 | Publication | listed table is not in the publication | 13-19 |
+| CDC045 | Tables | generated columns | 13-19 (publish_generated_columns: 18) |
 | CDC050 | Failover and standby | logical slots are not carried to a standby before PostgreSQL 17 | 13-16 |
-| CDC051 | Failover and standby | logical slot is not failover-enabled but a standby exists | 17-18 |
-| CDC052 | Failover and standby | failover slots exist but synchronized_standby_slots is empty | 17-18 |
-| CDC053 | Failover and standby | synchronized_standby_slots names a slot that cannot confirm WAL | 17-18 |
-| CDC055 | Failover and standby | sync_replication_slots is off on the standby | 17-18 |
-| CDC056 | Failover and standby | hot_standby_feedback is off on the standby | 17-18 |
-| CDC057 | Failover and standby | primary_slot_name is empty on the standby | 17-18 |
-| CDC058 | Failover and standby | primary_conninfo has no dbname on the standby | 17-18 |
-| CDC059 | Failover and standby | failover slot is not ready to promote | 17-18 |
-| CDC060 | Debezium config | plugin.name is not pgoutput | 13-18 |
-| CDC061 | Debezium config | database.dbname differs from the connected database | 13-18 |
-| CDC062 | Debezium config | publication prerequisites of publication.autocreate.mode are not met | 13-18 |
-| CDC063 | Debezium config | captured tables versus the publication | 13-18 |
-| CDC064 | Debezium config | the connector's slot exists with another plugin (fail), or is in use (warn) | 13-18 |
-| CDC065 | Debezium config | slot.failover does not match the server | 13-18 (failover slots: 17) |
-| CDC066 | Debezium config | no heartbeat | 13-18 |
+| CDC051 | Failover and standby | logical slot is not failover-enabled but a standby exists | 17-19 |
+| CDC052 | Failover and standby | failover slots exist but synchronized_standby_slots is empty | 17-19 |
+| CDC053 | Failover and standby | synchronized_standby_slots names a slot that cannot confirm WAL | 17-19 |
+| CDC055 | Failover and standby | sync_replication_slots is off on the standby | 17-19 |
+| CDC056 | Failover and standby | hot_standby_feedback is off on the standby | 17-19 |
+| CDC057 | Failover and standby | primary_slot_name is empty on the standby | 17-19 |
+| CDC058 | Failover and standby | primary_conninfo has no dbname on the standby | 17-19 |
+| CDC059 | Failover and standby | failover slot is not ready to promote | 17-19 |
+| CDC060 | Debezium config | plugin.name is not pgoutput | 13-19 |
+| CDC061 | Debezium config | database.dbname differs from the connected database | 13-19 |
+| CDC062 | Debezium config | publication prerequisites of publication.autocreate.mode are not met | 13-19 |
+| CDC063 | Debezium config | captured tables versus the publication | 13-19 |
+| CDC064 | Debezium config | the connector's slot exists with another plugin (fail), or is in use (warn) | 13-19 |
+| CDC065 | Debezium config | slot.failover does not match the server | 13-19 (failover slots: 17) |
+| CDC066 | Debezium config | no heartbeat | 13-19 |
 
 Debezium checks follow the property names and defaults of the Debezium 3.7 PostgreSQL connector
 documentation.
@@ -264,13 +264,13 @@ The tool sends only `SELECT` and `SHOW`. Two mechanisms enforce it, and a test c
    large-object writes, `pg_terminate_backend`, and others) stays as a second layer.
 
 A test runs the whole tool against a database, with `--publication`, `--slot`, `--tables` and
-`--debezium` (a connector file), and on 17 and 18 also with `--standby-dsn` against a live standby.
+`--debezium` (a connector file), and on 17, 18 and 19 also with `--standby-dsn` against a live standby.
 Before and after, it compares the per-table write counters (`pg_stat_user_tables`), the slot list
 including each slot's `restart_lsn`, `confirmed_flush_lsn` and `wal_status`, the walsender
 connections in `pg_stat_replication`, the publications and their tables, and the entries in
 `postgresql.auto.conf`; with a standby it also compares the standby's slots.
 
-Mechanism 1 alone is not enough, and the gap is measured. On PostgreSQL 13, 14, 15, 16, 17 and 18
+Mechanism 1 alone is not enough, and the gap is measured. On PostgreSQL 13, 14, 15, 16, 17, 18 and 19
 (`tests/test_pg.py`, run on each version):
 
 | Statement in a session with `default_transaction_read_only = on` | Result |
@@ -300,21 +300,24 @@ state it produced; for CDC053 it asserts the WAL sender's wait event. The failov
 a primary and a streaming standby (`pg_basebackup -R`) in Docker.
 
 `results/matrix.md` is the result of running all scenarios on PostgreSQL 13.23, 14.24, 15.19,
-16.15, 17.12 and 18.7 (`uv run python scripts/matrix.py`, needs Docker):
+16.15, 17.12, 18.7 and 19.0 (`uv run python scripts/matrix.py`, needs Docker):
 
 | PostgreSQL | Server | Pass | Fail | Error | n/a |
 |---|---|---|---|---|---|
-| 13 | 13.23 | 55 | 0 | 0 | 23 |
-| 14 | 14.24 | 55 | 0 | 0 | 23 |
-| 15 | 15.19 | 60 | 0 | 0 | 18 |
-| 16 | 16.15 | 60 | 0 | 0 | 18 |
-| 17 | 17.12 | 71 | 0 | 0 | 7 |
-| 18 | 18.7 | 75 | 0 | 0 | 3 |
+| 13 | 13.23 | 55 | 0 | 0 | 25 |
+| 14 | 14.24 | 55 | 0 | 0 | 25 |
+| 15 | 15.19 | 60 | 0 | 0 | 20 |
+| 16 | 16.15 | 60 | 0 | 0 | 20 |
+| 17 | 17.12 | 71 | 0 | 0 | 9 |
+| 18 | 18.7 | 75 | 0 | 0 | 5 |
+| 19 | 19.0 | 76 | 0 | 0 | 4 |
 
-Each version ran 78 scenarios; the counts are scenarios, not checks.
+Each version ran 80 scenarios; the counts are scenarios, not checks.
 
 `n/a` means the scenario does not apply to that version: column lists and row filters exist from
-15, failover slots from 17, and CDC050 is about servers older than 17. Four scenarios (`clean`,
+15, failover slots from 17, CDC050 is about servers older than 17, and `wal_level = replica`
+is a `fail` up to 18 and a `warn` on 19 (`cdc001_wal_level_replica` runs on 13 to 18,
+`cdc001_pg19_replica_slot` and `cdc001_pg19_replica_noslot` on 19). Four scenarios (`clean`,
 `clean_all_tables`, `clean_debezium`, `clean_failover`) are negative controls: each must produce no
 `fail` and no `warn` wherever it runs.
 
@@ -382,7 +385,7 @@ Two other tools check part of the same ground, each as part of a larger product:
   remediation for RDS and Aurora.
 
 pg-cdc-doctor is not tied to a pipeline. It reads the database without changing it, runs on
-PostgreSQL 13 to 18, checks failover readiness on a primary and a standby (17 and later), and
+PostgreSQL 13 to 19, checks failover readiness on a primary and a standby (17 and later), and
 compares a Debezium connector file with the live database.
 
 ## License

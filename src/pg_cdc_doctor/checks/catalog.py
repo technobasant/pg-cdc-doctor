@@ -21,18 +21,27 @@ _REPL_ID = "sql-altertable.html#SQL-ALTERTABLE-REPLICA-IDENTITY"
 CHECKS: dict[str, dict[str, str]] = {
     "CDC001": {
         "area": "server",
-        "severity": "fail",
+        "severity": "fail (warn on PostgreSQL 19 when wal_level is replica)",
         "name": "wal_level is not logical",
-        "what": "The server setting wal_level is 'replica' or 'minimal'.",
-        "why": "Logical decoding needs wal_level = logical. Without it a logical slot cannot be "
-        "created and no CDC consumer can start.",
-        "fix": "Set wal_level = logical and restart PostgreSQL. On managed services the knob is "
+        "what": "The server setting wal_level is 'replica' or 'minimal'. On PostgreSQL 19 with "
+        "'replica' the read-only setting effective_wal_level shows whether logical decoding is "
+        "on at this moment; the finding quotes it.",
+        "why": "Up to PostgreSQL 18, logical decoding needs wal_level = logical. Without it a "
+        "logical slot cannot be created and no CDC consumer can start. PostgreSQL 19 can create "
+        "a logical slot with wal_level = replica: creating the first logical slot switches "
+        "logical decoding on, and dropping or invalidating the last one switches it off again, "
+        "asynchronously, which invalidates logical slots on standbys. A connector or tool that "
+        "checks wal_level itself may refuse to start; connector documentation lists "
+        "wal_level = logical as a prerequisite. That is why 'replica' is a warn on 19, not a "
+        "fail. 'minimal' is a fail on every version: replication slots need 'replica' or higher.",
+        "fix": "Set wal_level = logical and restart PostgreSQL. On 19 this makes logical decoding "
+        "permanent, whether or not a logical slot exists. On managed services the knob is "
         "different: rds.logical_replication = 1 in the parameter group (RDS, Aurora), the "
         "cloudsql.logical_decoding flag (Cloud SQL), wal_level in the server parameters (Azure "
         "Flexible Server). Managed-service detection is best-effort: it looks for the role "
         "rds_superuser or the setting rds.extensions, the setting cloudsql.logical_decoding, and "
         "the setting azure.extensions.",
-        "versions": "13-18",
+        "versions": "13-19 (19: replica is a warn)",
         "page": "runtime-config-wal.html#GUC-WAL-LEVEL",
     },
     "CDC002": {
@@ -45,7 +54,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "with one free slot a second consumer or a re-snapshot under a new slot name cannot.",
         "fix": "Raise max_replication_slots (restart required) or drop slots nobody uses with "
         "pg_drop_replication_slot().",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "runtime-config-replication.html#GUC-MAX-REPLICATION-SLOTS",
     },
     "CDC003": {
@@ -59,7 +68,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "connection that can be open at the same time: the CDC consumers, the physical standbys "
         "and every pg_basebackup run. It is not derived from max_replication_slots, because a "
         "slot can exist without a connection.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "runtime-config-replication.html#GUC-MAX-WAL-SENDERS",
     },
     "CDC004": {
@@ -74,7 +83,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "fix": "Set max_slot_wal_keep_size to a cap sized to your disk (it can be changed with a "
         "reload) and alert on pg_replication_slots.wal_status. The price of the cap is that a "
         "slot past it is invalidated and the consumer must re-snapshot.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "runtime-config-replication.html#GUC-MAX-SLOT-WAL-KEEP-SIZE",
     },
     "CDC005": {
@@ -90,7 +99,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "stall is not cleared and a restarted consumer cannot take the slot over.",
         "fix": "Leave wal_sender_timeout at a positive value (the default is 60s), or at the "
         "value the selected --consumer documents.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "runtime-config-replication.html#GUC-WAL-SENDER-TIMEOUT",
     },
     "CDC006": {
@@ -103,7 +112,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "REPLICATION attribute.",
         "fix": "ALTER ROLE <role> REPLICATION; on RDS and Aurora GRANT rds_replication TO <role>. "
         "This tool checks the role it connects as: run it as the role the connector will use.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "role-attributes.html",
     },
     "CDC007": {
@@ -117,7 +126,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "fix": "GRANT SELECT ON <table> TO <role>, or GRANT SELECT ON ALL TABLES IN SCHEMA "
         "<schema> "
         "TO <role>.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-grant.html",
     },
     "CDC008": {
@@ -131,7 +140,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "start) hangs, and the prepared transaction also holds back vacuum.",
         "fix": "COMMIT PREPARED or ROLLBACK PREPARED the stuck transactions (find them in "
         "pg_prepared_xacts), then fix whatever is not finishing them.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-prepare-transaction.html",
     },
     "CDC009": {
@@ -144,14 +153,14 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Slot creation and its consistent snapshot wait for every transaction that has an "
         "ID and was open when they started, so one that has written something and stays open "
         "delays or stalls connector first start. A transaction that has only read has no ID: "
-        "a scenario on 13-18 leaves `BEGIN; SELECT 1;` open past the threshold and "
+        "a scenario on 13-19 leaves `BEGIN; SELECT 1;` open past the threshold and "
         "pg_create_logical_replication_slot returns at once, so it is not counted. A role that "
         "is not superuser and not in pg_read_all_stats cannot see other sessions' transactions: "
         "the tool still warns about the ones it can see (sessions of its own role or of roles it "
         "is a member of) and adds an info finding that it could not look at the rest.",
         "fix": "Wait for or end the long transactions before creating the slot; investigate why "
         "they stay open.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "monitoring-stats.html#MONITORING-PG-STAT-ACTIVITY-VIEW",
     },
     "CDC010": {
@@ -165,7 +174,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "November 2026) are out of community support too, but the tool still checks them; the "
         "finding stays info and says so.",
         "fix": "Upgrade to a supported major version.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "release.html",
     },
     "CDC020": {
@@ -181,7 +190,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "far behind and WAL is accumulating.",
         "fix": "Get the consumer reading again now. For a lost slot, drop it and re-snapshot; "
         "then size max_slot_wal_keep_size and alert on wal_status before it gets here.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "view-pg-replication-slots.html",
     },
     "CDC021": {
@@ -196,7 +205,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "amount only grows.",
         "fix": "Restart the consumer, or drop the slot if the consumer is gone: "
         "SELECT pg_drop_replication_slot('<slot>').",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "view-pg-replication-slots.html",
     },
     "CDC022": {
@@ -207,7 +216,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Retained WAL occupies the primary's disk until the consumer catches up.",
         "fix": "Find out why the consumer lags (stopped, slow sink, a very large transaction) and "
         "fix that; cap the exposure with max_slot_wal_keep_size.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "view-pg-replication-slots.html",
     },
     "CDC023": {
@@ -222,7 +231,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "missing slot is normal before first start, because the consumer creates it.",
         "fix": "Drop the slot and let the consumer create it with pgoutput, or point the consumer "
         "at a different slot name.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "view-pg-replication-slots.html",
     },
     "CDC030": {
@@ -236,7 +245,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "only CDC. INSERT keeps working, which is why it surfaces late.",
         "fix": "Add a primary key, or ALTER TABLE <t> REPLICA IDENTITY USING INDEX <unique, "
         "not-null index>, or as a last resort ALTER TABLE <t> REPLICA IDENTITY FULL.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "logical-replication-publication.html",
     },
     "CDC031": {
@@ -248,11 +257,11 @@ CHECKS: dict[str, dict[str, str]] = {
         "dropped).",
         "why": "Same consequence as CDC030: UPDATE and DELETE on a table in a publication that "
         "publishes them fail in the application. The dropped-index case keeps relreplident = 'i' "
-        "and behaves exactly like NOTHING (measured on PostgreSQL 13 to 18, scenario "
+        "and behaves exactly like NOTHING (measured on PostgreSQL 13 to 19, scenario "
         "cdc031_replica_identity_index_dropped).",
         "fix": "ALTER TABLE <t> REPLICA IDENTITY DEFAULT (needs a primary key), USING INDEX, or "
         "FULL.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": _REPL_ID,
     },
     "CDC032": {
@@ -264,7 +273,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "publisher does more work, but consumers get complete before-images.",
         "fix": "None needed if the cost is acceptable. A primary key with the default identity is "
         "cheaper if consumers do not need full before-images.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": _REPL_ID,
     },
     "CDC033": {
@@ -280,7 +289,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "fix": "If consumers need the value on every update, use REPLICA IDENTITY FULL, or have "
         "the "
         "consumer merge with the previous state.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "storage-toast.html",
     },
     "CDC034": {
@@ -293,7 +302,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "arrive for them.",
         "fix": "ALTER TABLE <t> SET LOGGED (rewrites the table), or leave the table out of the "
         "captured set.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-createtable.html#SQL-CREATETABLE-UNLOGGED",
     },
     "CDC035": {
@@ -307,7 +316,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "streams.",
         "fix": "ALTER PUBLICATION <p> SET (publish_via_partition_root = true) if consumers want "
         "events under the parent's name.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-createpublication.html",
     },
     "CDC040": {
@@ -319,7 +328,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "nothing). Debezium can create the publication itself only if its role is allowed to.",
         "fix": "CREATE PUBLICATION <p> FOR TABLE ... as a suitably privileged role, or fix the "
         "name.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-createpublication.html",
     },
     "CDC041": {
@@ -329,7 +338,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "what": "pubinsert, pubupdate or pubdelete is false for the publication.",
         "why": "Events for that action never reach consumers: the downstream copy drifts silently.",
         "fix": "ALTER PUBLICATION <p> SET (publish = 'insert, update, delete, truncate').",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-createpublication.html",
     },
     "CDC042": {
@@ -343,12 +352,12 @@ CHECKS: dict[str, dict[str, str]] = {
         "update table ... Column list used by the publication does not cover the replica "
         "identity'). With REPLICA IDENTITY FULL this happens with any column list, also one "
         "naming every column and also on a table with a primary key (measured on PostgreSQL 15, "
-        "16, 17 and 18).",
+        "16, 17, 18 and 19).",
         "fix": "Add the identity columns to the column list, or change the replica identity. "
         "For a FULL table, publish it without a column list or give it a primary key or unique "
         "not-null index as its replica identity; FULL does not help, it fails with any column "
         "list.",
-        "versions": "15-18",
+        "versions": "15-19",
         "page": "logical-replication-col-lists.html",
     },
     "CDC043": {
@@ -361,7 +370,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "update table ... Column used in the publication WHERE expression is not part of the "
         "replica identity').",
         "fix": "Filter only on identity columns, or use REPLICA IDENTITY FULL.",
-        "versions": "15-18",
+        "versions": "15-19",
         "page": "logical-replication-row-filter.html",
     },
     "CDC044": {
@@ -371,7 +380,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "what": "A table given with --tables is not published by the publication.",
         "why": "No change events will arrive for it.",
         "fix": "ALTER PUBLICATION <p> ADD TABLE <t>.",
-        "versions": "13-18",
+        "versions": "13-19",
         "page": "sql-alterpublication.html",
     },
     "CDC045": {
@@ -386,7 +395,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Consumers do not see unpublished generated columns in change events.",
         "fix": "Compute the value downstream, or on PostgreSQL 18 set publish_generated_columns "
         "= stored on the publication.",
-        "versions": "13-18 (publish_generated_columns: 18)",
+        "versions": "13-19 (publish_generated_columns: 18)",
         "page": "ddl-generated-columns.html",
         "page_18": "logical-replication-gencols.html",
     },
@@ -427,7 +436,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "SUBSCRIPTION ... SET (failover = true). Recreating the slot with failover = true "
         "(pg_create_logical_replication_slot(..., failover => true), slot.failover = true in "
         "Debezium) is the last resort: the new slot has no position.",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "logical-replication-failover.html",
         "links": "[pg_replication_slots]"
         "(https://www.postgresql.org/docs/17/view-pg-replication-slots.html)",
@@ -444,7 +453,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "and the promoted standby is behind the consumer.",
         "fix": "ALTER SYSTEM SET synchronized_standby_slots = '<physical slot of the standby>'; "
         "SELECT pg_reload_conf(); (the setting is reloadable).",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-SYNCHRONIZED-STANDBY-SLOTS",
         "links": "[Logical Replication Failover]"
         "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
@@ -460,12 +469,12 @@ CHECKS: dict[str, dict[str, str]] = {
         "does not proceed when a named slot does not exist or is invalidated. If the named slot "
         "can never confirm, the consumer stops receiving changes while the primary keeps "
         "running and accepting writes. The documentation does not cover the other cases; "
-        "measured on PostgreSQL 17 and 18 (see the version notes), a logical slot in the list "
+        "measured on PostgreSQL 17 to 19 (see the version notes), a logical slot in the list "
         "and a physical slot with no standby attached, once new WAL is written, block the same "
         "way.",
         "fix": "Attach the standby to that slot, or correct the list to existing physical slots "
         "of live standbys (reloadable), or empty it.",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-SYNCHRONIZED-STANDBY-SLOTS",
     },
     "CDC055": {
@@ -477,7 +486,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "The standby does not synchronize the slots, so they are missing after a promotion.",
         "fix": "On the standby: ALTER SYSTEM SET sync_replication_slots = on; "
         "SELECT pg_reload_conf();",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-SYNC-REPLICATION-SLOTS",
     },
     "CDC056": {
@@ -490,7 +499,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "copy is invalidated.",
         "fix": "On the standby: ALTER SYSTEM SET hot_standby_feedback = on; "
         "SELECT pg_reload_conf();",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-HOT-STANDBY-FEEDBACK",
         "links": "[Logical Replication Failover]"
         "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
@@ -504,7 +513,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "primary keeps the WAL and catalog rows the synchronized slots need.",
         "fix": "Create a physical slot on the primary, set primary_slot_name on the standby, and "
         "name the slot in synchronized_standby_slots on the primary.",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-PRIMARY-SLOT-NAME",
     },
     "CDC058": {
@@ -517,7 +526,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "The slot synchronization worker connects to a database on the primary and needs "
         "dbname in primary_conninfo.",
         "fix": "On the standby: add dbname=<database> to primary_conninfo and reload.",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "runtime-config-replication.html#GUC-PRIMARY-CONNINFO",
         "links": "[Logical Replication Failover]"
         "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
@@ -533,7 +542,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Promoting now would leave the consumer without its slot.",
         "fix": "Fix CDC055 to CDC058, then wait for the slot to show failover_ready on the "
         "standby, or call pg_sync_replication_slots() on the standby once.",
-        "versions": "17-18",
+        "versions": "17-19",
         "page": "logical-replication-failover.html",
     },
     "CDC060": {
@@ -545,7 +554,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "the server, which many managed services do not offer. The publication checks apply to "
         "pgoutput only and are skipped otherwise.",
         "fix": "Set plugin.name to pgoutput. An existing slot keeps its plugin (CDC064).",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-plugin-name",
     },
     "CDC061": {
@@ -557,7 +566,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "Publications, slots and tables are per database; every other result describes "
         "the connected database, not the one the connector would capture.",
         "fix": "Point --dsn at the connector's database, or fix database.dbname.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-database-dbname",
     },
     "CDC062": {
@@ -578,7 +587,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "TABLES publication.",
         "fix": "Create the publication yourself as a suitably privileged role and use "
         "publication.autocreate.mode = disabled, or run the connector as the owner.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-publication-autocreate-mode",
         "page": "sql-createpublication.html",
         "links": "[ALTER PUBLICATION](https://www.postgresql.org/docs/current/"
@@ -597,7 +606,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "why": "A pgoutput consumer only receives changes of published tables: a captured table "
         "that is not published never produces an event.",
         "fix": "ALTER PUBLICATION <p> ADD TABLE <t>, or fix the filters.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-table-include-list",
         "page": "sql-alterpublication.html",
     },
@@ -614,7 +623,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "fix": "Choose another slot.name, or drop the slot and let the connector create it "
         "(that means a new snapshot or a gap). For an active slot: nothing to do if the "
         "connector in the file is the one running, otherwise stop the other consumer.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-slot-name",
         "page": "logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS",
     },
@@ -633,7 +642,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "synchronized_standby_slots; for an existing slot, enable failover in place with "
         "ALTER_REPLICATION_SLOT <slot> ( FAILOVER true ) on PostgreSQL 17 and later, and "
         "recreate the slot only as a last resort.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18 (failover slots: 17)",
+        "versions": "Debezium 3.7; PostgreSQL 13-19 (failover slots: 17)",
         "debezium": "postgresql-property-slot-failover",
         "page": "logical-replication-failover.html",
     },
@@ -647,7 +656,7 @@ CHECKS: dict[str, dict[str, str]] = {
         "the latest LSN back, so the server keeps WAL that was already processed. Heartbeats "
         "let it acknowledge positions.",
         "fix": "Set heartbeat.interval.ms to a positive value, for example 10000.",
-        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "versions": "Debezium 3.7; PostgreSQL 13-19",
         "debezium": "postgresql-property-heartbeat-interval-ms",
     },
 }
@@ -660,19 +669,30 @@ VERSION_NOTES: list[str] = [
     "Generated columns: before PostgreSQL 18 a stored generated column is never published, so "
     "CDC045 is informational. PostgreSQL 18 adds the publication option "
     "`publish_generated_columns` (`none` or `stored`); CDC045 reads it from "
-    "`pg_publication.pubgencols` and names the value. The two PG18 scenarios cover both values.",
+    "`pg_publication.pubgencols` and names the value. The two PG18 scenarios cover both values; "
+    "PostgreSQL 19 keeps the same two values and the same scenarios pass on it.",
+    "PostgreSQL 19 and wal_level. With wal_level = replica a logical slot can be created and "
+    "decodes: `effective_wal_level` (read-only) is `replica` with no logical slot and `logical` "
+    "from the moment the first one exists, and it falls back to `replica` soon after the last "
+    "one is dropped (measured on 19.0: within 50 ms on an idle server; the documentation says "
+    "the checkpointer does it asynchronously). With wal_level = minimal slot creation is "
+    "refused. CDC001 is therefore a fail for `minimal` on every version, a fail for `replica` "
+    "on 13 to 18, and a warn for `replica` on 19; its scenarios are `cdc001_pg19_replica_slot` "
+    "and `cdc001_pg19_replica_noslot`. No check reads `pg_stat_subscription_stats` or "
+    "`pg_stat_replication_slots`, the two views whose columns changed on 19, and the columns "
+    "the checks read from `pg_replication_slots` are unchanged.",
     "The UPDATE and DELETE errors that CDC030 describes (`cannot update table ... because it "
     "does not have a replica identity and publishes updates`, and the delete form) are word for "
-    "word the same on 13 to 18; the harness runs them on each version and the finding quotes "
+    "word the same on 13 to 19; the harness runs them on each version and the finding quotes "
     "them.",
-    "Failover slots exist from PostgreSQL 17. CDC051 to CDC059 are evaluated on 17 and 18 and "
+    "Failover slots exist from PostgreSQL 17. CDC051 to CDC059 are evaluated on 17 to 19 and "
     "their scenarios are `n/a` on 13 to 16; CDC050 is the reverse, evaluated on 13 to 16 only. "
-    "On 17 and 18 the five settings involved (`synchronized_standby_slots`, "
+    "On 17 to 19 the five settings involved (`synchronized_standby_slots`, "
     "`sync_replication_slots`, `hot_standby_feedback`, `primary_slot_name`, `primary_conninfo`) "
     "are all reloadable, which is how the scenarios break a running standby without a restart.",
     "CDC053, measured. The documentation of `synchronized_standby_slots` says logical "
     "replication does not proceed when a named slot does not exist or is invalidated. On "
-    "PostgreSQL 17 and 18 the scenarios measured more: a named slot that does not exist, a "
+    "PostgreSQL 17 to 19 the scenarios measured more: a named slot that does not exist, a "
     "named *logical* slot, and a named physical slot with no standby attached (once new WAL is "
     "written beyond what the slot has confirmed) each block the logical WAL sender. While "
     "blocked its wait event in `pg_stat_activity` is `WaitForStandbyConfirmation` and the "
@@ -692,7 +712,7 @@ VERSION_NOTES: list[str] = [
     "TABLE` at every start, so captured tables missing from the publication are info there "
     "(CDC063) and the privilege rules of CDC062 apply instead.",
     "A read-only session (`default_transaction_read_only = on`) makes the server refuse data and "
-    "schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT "
+    "schema writes with SQLSTATE 25006 on 13 to 19, but it does not stop `SELECT "
     "pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard "
     "therefore accepts a statement only if every function it calls is on an allowlist and none "
     "is on a deny-list of state-changing functions, and it refuses constructs that could hide a "
@@ -702,6 +722,13 @@ VERSION_NOTES: list[str] = [
 
 
 SOURCES: list[str] = [
+    "PostgreSQL 19, read 2026-12-01: "
+    "[Logical decoding explanation](https://www.postgresql.org/docs/19/"
+    "logicaldecoding-explanation.html) (logical decoding is switched on by the first logical "
+    "slot when wal_level is replica, off after the last one, and standbys' slots are "
+    "invalidated); [Preset options](https://www.postgresql.org/docs/19/"
+    "runtime-config-preset.html#GUC-EFFECTIVE-WAL-LEVEL) (`effective_wal_level`); "
+    "[release notes 19.0](https://www.postgresql.org/docs/release/19.0/).",
     "PostgreSQL 17 and 18, read 2026-12-01: "
     "[Logical Replication Failover](https://www.postgresql.org/docs/17/"
     "logical-replication-failover.html) (and the 18 page); "
