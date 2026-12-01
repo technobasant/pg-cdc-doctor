@@ -522,8 +522,10 @@ def _identity_problem(
     if t["replident"] == "f":
         if own:
             return None
+        # 16 documents B-tree candidates; 17 adds hash ("must be btree or hash").
+        ams = ("btree", "hash") if tmajor >= 17 else ("btree",)
         usable = any(
-            i["valid"] and not i["partial"] and i["leading_column"] and i["am"] in ("btree", "hash")
+            i["valid"] and not i["partial"] and i["leading_column"] and i["am"] in ams
             for i in tt["indexes"]
         )
         if tmajor >= 16 and usable:
@@ -618,7 +620,7 @@ def _tables(ctx: Context, g: dict[str, Any]) -> list[Finding]:
                         "columns arrive. "
                         + (
                             "With REPLICA IDENTITY FULL on the publisher the subscriber may use "
-                            "another index: from PostgreSQL 16 a non-partial B-tree (or hash) "
+                            "another index: from PostgreSQL 16 a non-partial B-tree (17: or hash) "
                             "index whose first column is a plain column; without one it scans "
                             "the table for every row."
                             if full

@@ -67,11 +67,10 @@ CHECKS: dict[str, dict[str, str]] = {
         "REPLICA IDENTITY FULL on the publisher the subscriber looks for an index of its own "
         "and falls back to a sequential scan of the table for every changed row; from "
         "PostgreSQL 16 a non-partial B-tree index whose first column is a plain column "
-        "qualifies, before 16 only the primary key or replica identity index. "
+        "qualifies, from 17 also a hash index, before 16 only the primary key or replica "
+        "identity index. "
         f"{_DOCS}/17/logical-replication-publication.html (replica identity); "
-        f"{_DOCS}/16/logical-replication-publication.html. The rule is encoded permissively: "
-        "the tool also accepts a hash index, so on a server that cannot use one it stays "
-        "silent where the table is still scanned.",
+        f"{_DOCS}/16/logical-replication-publication.html.",
         "fix": "Add a primary key, or ALTER TABLE ... REPLICA IDENTITY USING INDEX, on the "
         "subscriber table, on the columns of the publisher's identity; for REPLICA IDENTITY "
         "FULL create an index on the columns the rows are found by.",
