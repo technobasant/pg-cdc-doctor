@@ -1,0 +1,23 @@
+{
+  "min_version": 99,
+  "must_not": [
+    "CDC071"
+  ],
+  "consequence": [
+    {
+      "on": "subscriber",
+      "query": "SELECT count(*) FROM orders",
+      "contains": "20"
+    }
+  ],
+  "native": {
+    "versions": [
+      16,
+      17,
+      19
+    ],
+    "must_ok": [
+      "CDC071"
+    ]
+  }
+}

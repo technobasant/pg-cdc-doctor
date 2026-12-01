@@ -1,0 +1,29 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC075"
+  ],
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "ALTER SUBSCRIPTION sub_native DISABLE"
+      },
+      {
+        "on": "publisher",
+        "wait": "SELECT NOT active FROM pg_replication_slots WHERE slot_name = 'sub_native'",
+        "seconds": 20
+      },
+      {
+        "on": "publisher",
+        "sql": "INSERT INTO orders VALUES (2000, 'while-down', 1)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC072"
+  ],
+  "severity": {
+    "CDC072": "warn"
+  },
+  "consequence": [
+    {
+      "on": "subscriber",
+      "query": "SELECT amount = 0 FROM orders WHERE id = 1",
+      "contains": "True"
+    }
+  ],
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "publisher",
+        "sql": "UPDATE orders SET amount = 0 WHERE id = 1"
+      },
+      {
+        "on": "subscriber",
+        "wait": "SELECT amount = 0 FROM orders WHERE id = 1"
+      }
+    ]
+  }
+}

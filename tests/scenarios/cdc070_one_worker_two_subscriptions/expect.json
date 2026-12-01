@@ -1,0 +1,41 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC070",
+    "CDC079"
+  ],
+  "severity": {
+    "CDC070": "fail"
+  },
+  "title_contains": {
+    "CDC070": "max_logical_replication_workers"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "subscriber_args": [
+      "max_logical_replication_workers=1"
+    ],
+    "wait_ready": false,
+    "steps": [
+      {
+        "on": "subscriber",
+        "sleep": 8
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains": "out of logical replication worker slots"
+      },
+      {
+        "on": "subscriber",
+        "query": "SELECT count(DISTINCT subid) FROM pg_stat_subscription WHERE pid IS NOT NULL AND relid IS NULL",
+        "contains": "1"
+      }
+    ]
+  }
+}

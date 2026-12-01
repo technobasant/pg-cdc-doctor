@@ -1,0 +1,37 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC070",
+    "CDC074",
+    "CDC079"
+  ],
+  "severity": {
+    "CDC070": "fail"
+  },
+  "title_contains": {
+    "CDC070": "max_sync_workers_per_subscription"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "subscriber_args": [
+      "max_sync_workers_per_subscription=0"
+    ],
+    "wait_ready": false,
+    "steps": [
+      {
+        "on": "subscriber",
+        "sleep": 5
+      },
+      {
+        "on": "subscriber",
+        "query": "SELECT count(*) FROM pg_subscription_rel WHERE srsubstate = 'i'",
+        "contains": "1"
+      }
+    ]
+  }
+}

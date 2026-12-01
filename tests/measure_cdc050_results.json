@@ -1,0 +1,145 @@
+[
+  {
+    "version": "13",
+    "failover_slot": false,
+    "server_version": "13.23 (Debian 13.23-1.pgdg13+1)",
+    "primary_slots_before": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false
+      },
+      {
+        "slot_name": "pgcdc_standby",
+        "slot_type": "physical",
+        "active": true,
+        "temporary": false
+      }
+    ],
+    "standby_slots_before_promote": [],
+    "promote_seconds": 0.1,
+    "promoted_slots": [],
+    "promoted_has_the_slot": false,
+    "decode_on_promoted": "replication slot \"measure_cdc050\" does not exist"
+  },
+  {
+    "version": "14",
+    "failover_slot": false,
+    "server_version": "14.24 (Debian 14.24-1.pgdg13+2)",
+    "primary_slots_before": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false
+      },
+      {
+        "slot_name": "pgcdc_standby",
+        "slot_type": "physical",
+        "active": true,
+        "temporary": false
+      }
+    ],
+    "standby_slots_before_promote": [],
+    "promote_seconds": 0.1,
+    "promoted_slots": [],
+    "promoted_has_the_slot": false,
+    "decode_on_promoted": "replication slot \"measure_cdc050\" does not exist"
+  },
+  {
+    "version": "15",
+    "failover_slot": false,
+    "server_version": "15.19 (Debian 15.19-1.pgdg13+2)",
+    "primary_slots_before": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false
+      },
+      {
+        "slot_name": "pgcdc_standby",
+        "slot_type": "physical",
+        "active": true,
+        "temporary": false
+      }
+    ],
+    "standby_slots_before_promote": [],
+    "promote_seconds": 0.2,
+    "promoted_slots": [],
+    "promoted_has_the_slot": false,
+    "decode_on_promoted": "replication slot \"measure_cdc050\" does not exist"
+  },
+  {
+    "version": "16",
+    "failover_slot": false,
+    "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
+    "primary_slots_before": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false
+      },
+      {
+        "slot_name": "pgcdc_standby",
+        "slot_type": "physical",
+        "active": true,
+        "temporary": false
+      }
+    ],
+    "standby_slots_before_promote": [],
+    "promote_seconds": 0.2,
+    "promoted_slots": [],
+    "promoted_has_the_slot": false,
+    "decode_on_promoted": "replication slot \"measure_cdc050\" does not exist"
+  },
+  {
+    "version": "17",
+    "failover_slot": true,
+    "server_version": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "primary_slots_before": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false,
+        "failover": true,
+        "synced": false
+      },
+      {
+        "slot_name": "pgcdc_standby",
+        "slot_type": "physical",
+        "active": true,
+        "temporary": false,
+        "failover": false,
+        "synced": false
+      }
+    ],
+    "standby_slots_before_promote": [],
+    "standby_slots_after_sync": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false,
+        "failover": true,
+        "synced": true
+      }
+    ],
+    "promote_seconds": 0.1,
+    "promoted_slots": [
+      {
+        "slot_name": "measure_cdc050",
+        "slot_type": "logical",
+        "active": false,
+        "temporary": false,
+        "failover": true,
+        "synced": true
+      }
+    ],
+    "promoted_has_the_slot": true,
+    "decode_on_promoted": "worked"
+  }
+]

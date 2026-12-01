@@ -94,6 +94,7 @@ _ALLOWED_FUNCTIONS = frozenset(
         "pg_backend_pid",
         "pg_control_system",
         "pg_current_wal_lsn",
+        "pg_get_sequence_data",  # 19: last_value and page_lsn of a sequence, read-only (CDC073)
         "pg_has_role",
         "pg_is_in_recovery",
         "pg_last_wal_replay_lsn",

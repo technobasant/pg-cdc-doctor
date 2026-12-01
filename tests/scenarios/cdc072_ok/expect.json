@@ -1,0 +1,17 @@
+{
+  "min_version": 99,
+  "must_not": [
+    "CDC072"
+  ],
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ],
+    "must_ok": [
+      "CDC072"
+    ]
+  }
+}

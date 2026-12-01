@@ -1,0 +1,45 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC073"
+  ],
+  "severity": {
+    "CDC073": "warn"
+  },
+  "fix_contains": {
+    "CDC073": "setval"
+  },
+  "consequence": [
+    {
+      "on": "subscriber",
+      "sql": "INSERT INTO orders (customer) VALUES ('after-cutover')",
+      "error_contains": "duplicate key value violates unique constraint"
+    }
+  ],
+  "native": {
+    "versions": [
+      13,
+      16,
+      17
+    ],
+    "apply_fix": {
+      "CDC073": "subscriber"
+    },
+    "fix_wait": 1,
+    "after_fix": {
+      "must_not": [
+        "CDC073"
+      ],
+      "must_ok": [
+        "CDC073"
+      ],
+      "consequence": [
+        {
+          "on": "subscriber",
+          "query": "INSERT INTO orders (customer) VALUES ('after-cutover') RETURNING id",
+          "contains": "51"
+        }
+      ]
+    }
+  }
+}

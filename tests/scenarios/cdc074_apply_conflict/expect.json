@@ -1,0 +1,37 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC074",
+    "CDC079"
+  ],
+  "native": {
+    "versions": [
+      16,
+      17,
+      19
+    ],
+    "steps": [
+      {
+        "on": "subscriber",
+        "sql": "INSERT INTO orders VALUES (1000, 'local', 1)"
+      },
+      {
+        "on": "publisher",
+        "sql": "INSERT INTO orders VALUES (1000, 'remote', 2)"
+      },
+      {
+        "on": "subscriber",
+        "wait": "SELECT apply_error_count > 0 FROM pg_stat_subscription_stats WHERE subname = 'sub_native'",
+        "seconds": 40
+      },
+      {
+        "on": "subscriber",
+        "log": "subscriber",
+        "contains_any": [
+          "duplicate key value violates unique constraint",
+          "conflict=insert_exists"
+        ]
+      }
+    ]
+  }
+}

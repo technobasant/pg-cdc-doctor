@@ -1,0 +1,17 @@
+{
+  "min_version": 99,
+  "must": [
+    "CDC071"
+  ],
+  "severity": {
+    "CDC071": "warn"
+  },
+  "native": {
+    "versions": [
+      13,
+      16,
+      17,
+      19
+    ]
+  }
+}
