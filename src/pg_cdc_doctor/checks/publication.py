@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..model import Context, Finding
+from ..util import quote_ident
 from ._base import finding
 
 _VARATTNO = re.compile(r":varattno (\d+)")
@@ -21,8 +22,8 @@ def run(ctx: Context) -> list[Finding]:
                 ctx.pub_missing,
                 f"publication '{ctx.pub_missing}' does not exist",
                 "A pgoutput consumer started with a missing publication fails or streams nothing.",
-                f"CREATE PUBLICATION {ctx.pub_missing} FOR TABLE ... as a suitably privileged "
-                "role, or fix the publication name.",
+                f"CREATE PUBLICATION {quote_ident(ctx.pub_missing)} FOR TABLE ... as a suitably "
+                "privileged role, or fix the publication name.",
             )
         )
         return out
@@ -41,8 +42,8 @@ def run(ctx: Context) -> list[Finding]:
                     f"publication '{pub.name}' does not publish {action}",
                     f"{action.upper()} changes never reach consumers of this publication, so a "
                     "downstream copy drifts silently.",
-                    f"ALTER PUBLICATION {pub.name} SET (publish = 'insert, update, delete, "
-                    "truncate');",
+                    f"ALTER PUBLICATION {quote_ident(pub.name)} SET (publish = "
+                    "'insert, update, delete, truncate');",
                 )
             )
 
@@ -60,7 +61,7 @@ def run(ctx: Context) -> list[Finding]:
                         t.qname,
                         f"{t.qname} is not in publication '{pub.name}'",
                         "No change events will arrive for it from this publication.",
-                        f"ALTER PUBLICATION {pub.name} ADD TABLE {t.qname};",
+                        f"ALTER PUBLICATION {quote_ident(pub.name)} ADD TABLE {t.sql_name};",
                     )
                 )
 
@@ -107,7 +108,29 @@ def _column_lists_and_filters(ctx: Context) -> list[Finding]:
         ident = _identity_attnums(ctx, t.oid, t.replident, names)
         if not ident:
             continue  # no usable identity: CDC030/CDC031 already says UPDATE/DELETE fail
-        if r["cols"] is not None:
+        if r["cols"] is not None and t.replident == "f":
+            # Measured on PostgreSQL 15, 16, 17 and 18: with REPLICA IDENTITY FULL any column list
+            # makes UPDATE and DELETE fail, also a list that names every column and also on a table
+            # with a primary key, so FULL is not a remedy here.
+            out.append(
+                finding(
+                    ctx,
+                    "CDC042",
+                    "fail",
+                    t.qname,
+                    "column list on a REPLICA IDENTITY FULL table: UPDATE and DELETE will fail",
+                    f"{t.qname} has REPLICA IDENTITY FULL and publication '{pub.name}' gives it a "
+                    "column list while publishing updates or deletes. PostgreSQL 15 to 18 reject "
+                    "UPDATE and DELETE on such a table in the application, even when the list "
+                    "names every column ('Column list used by the publication does not cover the "
+                    "replica identity').",
+                    f"Publish the table without a column list, or give {t.sql_name} a primary key "
+                    "or a unique not-null index as its replica identity (REPLICA IDENTITY DEFAULT "
+                    "or USING INDEX) and name those columns in the list. REPLICA IDENTITY FULL "
+                    "does not help: it fails with any column list.",
+                )
+            )
+        elif r["cols"] is not None:
             missing = sorted(names[a] for a in ident - set(r["cols"]) if a in names)
             if missing:
                 out.append(

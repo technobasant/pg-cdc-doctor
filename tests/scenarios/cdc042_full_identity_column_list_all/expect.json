@@ -1,0 +1,28 @@
+{
+  "description": "REPLICA IDENTITY FULL with a column list that names every column: UPDATE and DELETE really fail on 15 to 18.",
+  "min_version": 15,
+  "args": [
+    "--publication",
+    "p"
+  ],
+  "consequence": [
+    {
+      "sql": "UPDATE t SET a = 'x'",
+      "error_contains": "Column list used by the publication does not cover the replica identity"
+    },
+    {
+      "sql": "DELETE FROM t",
+      "error_contains": "Column list used by the publication does not cover the replica identity"
+    }
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC042:public.t"
+  ],
+  "severity": {
+    "CDC042:public.t": "fail"
+  },
+  "fix_contains": {
+    "CDC042": "does not help"
+  }
+}
