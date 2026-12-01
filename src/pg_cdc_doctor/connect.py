@@ -80,6 +80,7 @@ _ALLOWED_SQL = re.compile(r"^\s*(select|show)\b", re.IGNORECASE)
 _ALLOWED_FUNCTIONS = frozenset(
     {
         # functions the tool's queries call
+        "age",
         "clock_timestamp",
         "count",
         "current_database",

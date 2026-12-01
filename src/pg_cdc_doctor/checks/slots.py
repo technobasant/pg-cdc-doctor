@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
-from ..util import format_size, quote_literal
+from ..util import format_age, format_size, quote_literal
 from ._base import finding
 
 
@@ -16,10 +16,17 @@ def run(ctx: Context) -> list[Finding]:
         "SELECT count(*)::int AS n FROM pg_attribute"
         " WHERE attrelid = 'pg_replication_slots'::regclass AND attname = 'synced'"
     )["n"]
+    # inactive_since arrived in PostgreSQL 17, in the same release as synced.
+    inactive = (
+        "extract(epoch FROM clock_timestamp() - inactive_since)::float8"
+        if has_synced
+        else "NULL::float8"
+    )
     rows = db.query(
         "SELECT slot_name::text AS slot_name, slot_type::text AS slot_type,"
         " plugin::text AS plugin, database::text AS database, active,"
         f" {'coalesce(synced, false)' if has_synced else 'false'} AS synced,"
+        f" {inactive} AS inactive_seconds,"
         " wal_status::text AS wal_status,"
         f" pg_wal_lsn_diff({lsn_fn}, restart_lsn)::bigint AS retained"
         " FROM pg_replication_slots ORDER BY slot_name"
@@ -73,6 +80,7 @@ def run(ctx: Context) -> list[Finding]:
                 if retained is not None
                 else "unknown (the slot is invalidated)"
             )
+            idle = r.get("inactive_seconds")
             out.append(
                 finding(
                     ctx,
@@ -81,7 +89,8 @@ def run(ctx: Context) -> list[Finding]:
                     slot,
                     f"logical slot is inactive; retained WAL {amount}",
                     "Nothing is consuming the slot, so the primary keeps WAL for it and the "
-                    "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn).",
+                    "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn)."
+                    + (f" Inactive for {format_age(idle)}." if idle is not None else ""),
                     f"Restart the consumer, or drop the slot if it is gone: "
                     f"SELECT pg_drop_replication_slot('{slot}');",
                     fix_sql=(

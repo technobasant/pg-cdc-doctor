@@ -115,7 +115,7 @@ def test_every_check_is_fully_documented(cid):
 def test_new_entries_have_the_full_shape_and_the_versions_of_the_design(cid):
     entry = CHECKS[cid]
     assert {"area", "severity", "name", "what", "why", "fix", "versions"} <= set(entry)
-    expected = {"CDC014": "18-19", "CDC078": "17-19", "CDC029": "16-19"}
+    expected = {"CDC014": "18-19", "CDC078": "17-19", "CDC026": "14-19"}
     if entry["area"] == "debezium":
         assert entry["versions"] == "Debezium 3.7; PostgreSQL 13-19"
     else:

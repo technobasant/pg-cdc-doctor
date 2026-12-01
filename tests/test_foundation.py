@@ -253,7 +253,7 @@ def test_an_unsupported_server_runs_only_the_version_finding():
     assert [f.id for f in checks.run_checks(ctx)] == ["CDC010"]
 
 
-@pytest.mark.parametrize("name", ["runtime", "inventory", "consumer", "kconnect", "native"])
+@pytest.mark.parametrize("name", ["inventory", "consumer", "kconnect", "native"])
 def test_the_stub_modules_find_nothing_yet(name):
     module = getattr(checks, name)
     assert module.run(Context(FakeDb([]), 170007, "17.7", Options(), {})) == []
