@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from .connect import Db
+    from .debezium import DebeziumConfig
 
 SEVERITIES = ("fail", "warn", "info", "ok")
 RANK = {"ok": 0, "info": 1, "warn": 2, "fail": 3}
@@ -21,7 +22,7 @@ class Finding:
     fix: str = ""
     docs_url: str = ""
     subject: str = ""  # table, slot, publication or setting the finding is about
-    area: str = ""  # server | role | slots | tables | publication
+    area: str = ""  # server | role | slots | tables | publication | failover | debezium
 
     def __post_init__(self) -> None:
         if self.severity not in SEVERITIES:
@@ -96,6 +97,10 @@ class Context:
     pub_missing: str | None = None
     pub_table_oids: set[int] = field(default_factory=set)
     unsupported: bool = False
+    standby: Db | None = None  # --standby-dsn, a connection to a server in recovery
+    standby_target: str = ""
+    debezium: DebeziumConfig | None = None  # --debezium
+    facts: dict[str, Any] = field(default_factory=dict)  # query results shared between checks
 
     @property
     def major(self) -> int:

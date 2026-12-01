@@ -16,6 +16,8 @@ AREAS = [
     ("slots", "Replication slots"),
     ("tables", "Tables"),
     ("publication", "Publication"),
+    ("failover", "Failover and standby"),
+    ("debezium", "Debezium config"),
 ]
 _LABEL = {"fail": "FAIL", "warn": "WARN", "info": "INFO", "ok": "ok"}
 _SORT = {"fail": 0, "warn": 1, "info": 2, "ok": 3}
@@ -27,6 +29,7 @@ class Report:
     scope: dict[str, Any]
     findings: list[Finding]
     target: str = ""
+    standby_target: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
     def summary(self) -> dict[str, int]:
@@ -67,6 +70,8 @@ def render_text(report: Report, verbose: bool = False, width: int = 100) -> str:
     lines = [f"pg-cdc-doctor {__version__}: PostgreSQL {report.server_version}"]
     if report.target:
         lines.append(f"target: {report.target}")
+    if report.standby_target:
+        lines.append(f"standby: {report.standby_target}")
     lines.append(f"scope:  {report.scope.get('description', '')}")
     note = report.scope.get("publication_note")
     if note:

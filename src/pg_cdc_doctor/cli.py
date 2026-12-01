@@ -7,6 +7,7 @@ import sys
 
 import psycopg
 
+from . import debezium
 from ._version import __version__
 from .checks import UsageError, build_context, run_checks
 from .connect import (
@@ -75,13 +76,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="connection string; when omitted the libpq PG* environment variables are used. "
         "Passwords are never printed.",
     )
+    c.add_argument(
+        "--standby-dsn",
+        metavar="DSN",
+        help="connection string of a physical standby of --dsn (PostgreSQL 17 or later): adds the "
+        "slot-synchronization checks CDC055-CDC059. Same read-only rules, password never printed.",
+    )
+    c.add_argument(
+        "--debezium",
+        metavar="FILE",
+        help="Debezium PostgreSQL connector configuration (Kafka Connect JSON, flat JSON or "
+        ".properties): adds the checks CDC060-CDC066 and takes the tables, publication and slot "
+        "from it. database.password and any other key containing 'password' or 'secret' are "
+        "never printed.",
+    )
     c.add_argument("--publication", metavar="NAME", help="publication the consumer will use")
     c.add_argument(
         "--tables",
         type=parse_tables,
         metavar="schema.t1,schema.t2",
         help="tables the consumer captures; with --publication each is also checked to be in it "
-        "(CDC044)",
+        "(CDC044). Cannot be combined with --debezium.",
     )
     c.add_argument("--slot", metavar="NAME", help="replication slot the consumer will use")
     c.add_argument("--format", choices=["text", "json"], default="text")
@@ -124,19 +139,35 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
         max_retained_wal=args.max_retained_wal,
         long_xact_minutes=args.long_xact_minutes,
     )
+    cfg = debezium.load(args.debezium) if args.debezium else None  # fail before connecting
     db = connect(args.dsn, args.statement_timeout)
+    standby = None
     try:
-        ctx = build_context(db, opts)
+        standby_target = ""
+        if args.standby_dsn:
+            try:
+                standby = connect(args.standby_dsn, args.statement_timeout)
+            except ConnectError as exc:
+                raise ConnectError(f"--standby-dsn: {exc}") from None
+            standby_target = describe_target(standby)
+        ctx = build_context(db, opts, standby=standby, debezium=cfg, standby_target=standby_target)
         findings = run_checks(ctx)
         report = Report(
             server_version=ctx.ver_str,
             scope=ctx.scope,
             findings=findings,
             target=describe_target(db),
+            standby_target=standby_target,
         )
     finally:
         db.close()
+        if standby is not None:
+            standby.close()
     return report, report.exit_code(args.fail_on)
+
+
+def _scrub_all(text: str, args: argparse.Namespace) -> str:
+    return scrub(scrub(text, args.dsn), args.standby_dsn)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -144,9 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report, code = run_check(args)
     except ConnectError as exc:
-        print(f"error: could not connect: {exc}", file=sys.stderr)
+        print(f"error: could not connect: {_scrub_all(str(exc), args)}", file=sys.stderr)
         return 2
-    except UsageError as exc:
+    except (UsageError, debezium.ConfigError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except psycopg.errors.QueryCanceled:
@@ -156,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
     except psycopg.Error as exc:
-        print(f"error: {scrub(str(exc).strip(), args.dsn)}", file=sys.stderr)
+        print(f"error: {_scrub_all(str(exc).strip(), args)}", file=sys.stderr)
         return 2
     except ReadOnlyViolation as exc:  # pragma: no cover - a bug guard
         print(f"internal error: {exc}", file=sys.stderr)

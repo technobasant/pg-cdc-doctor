@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 PG_DOCS = "https://www.postgresql.org/docs"
+DEBEZIUM_DOCS = "https://debezium.io/documentation/reference/3.7/connectors/postgresql.html"
 
 _REPL_ID = "sql-altertable.html#SQL-ALTERTABLE-REPLICA-IDENTITY"
 
@@ -350,6 +351,257 @@ CHECKS: dict[str, dict[str, str]] = {
         "page": "ddl-generated-columns.html",
         "page_18": "logical-replication-gencols.html",
     },
+    "CDC050": {
+        "area": "failover",
+        "severity": "warn (ok when pg_failover_slots is preloaded)",
+        "name": "logical slots are not carried to a standby before PostgreSQL 17",
+        "what": "The server is PostgreSQL 13 to 16 and has a physical standby: a physical WAL "
+        "sender in pg_stat_replication (not pg_basebackup or pg_receivewal), or a non-temporary "
+        "physical replication slot.",
+        "why": "Before 17 a logical slot exists only on the server that created it. After the "
+        "standby is promoted there is no slot, so the consumer has to take a new snapshot, and "
+        "changes between its last position and the promotion are lost to it. PostgreSQL 17 added "
+        "failover of logical slots. The PostgreSQL 13 to 16 documentation has no sentence that "
+        "says slots are not carried; the rule rests on the PostgreSQL 17 release notes "
+        "('Enable the failover of logical slots') and on the 17 documentation of the feature.",
+        "fix": "Upgrade to PostgreSQL 17 or later and create the slot with failover = true; or "
+        "plan a re-snapshot after every failover; or copy slots to standbys with an extension "
+        "(pg_failover_slots, named in shared_preload_libraries, turns this finding into ok; the "
+        "check cannot verify that extension's own settings).",
+        "versions": "13-16",
+        "page": "logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS",
+        "links": "[PostgreSQL 17 release notes](https://www.postgresql.org/docs/release/17.0/)",
+    },
+    "CDC051": {
+        "area": "failover",
+        "severity": "warn (per slot)",
+        "name": "logical slot is not failover-enabled but a standby exists",
+        "what": "A non-temporary logical slot has failover = false while the primary has a "
+        "physical standby.",
+        "why": "Only failover = true slots are synchronized to standbys. After a promotion this "
+        "slot does not exist on the new primary.",
+        "fix": "Recreate the slot with failover = true "
+        "(pg_create_logical_replication_slot(..., failover => true), slot.failover = true in "
+        "Debezium, failover = true on a subscription).",
+        "versions": "17-18",
+        "page": "logical-replication-failover.html",
+        "links": "[pg_replication_slots]"
+        "(https://www.postgresql.org/docs/17/view-pg-replication-slots.html)",
+    },
+    "CDC052": {
+        "area": "failover",
+        "severity": "warn",
+        "name": "failover slots exist but synchronized_standby_slots is empty",
+        "what": "At least one logical slot has failover = true and the setting "
+        "synchronized_standby_slots is empty.",
+        "why": "Slot synchronization copies asynchronously. The documentation says the standby "
+        "must be ahead of the consumer for a failover to succeed and that this is achieved with "
+        "synchronized_standby_slots; without it a consumer can read past what the standby has, "
+        "and the promoted standby is behind the consumer.",
+        "fix": "ALTER SYSTEM SET synchronized_standby_slots = '<physical slot of the standby>'; "
+        "SELECT pg_reload_conf(); (the setting is reloadable).",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-SYNCHRONIZED-STANDBY-SLOTS",
+        "links": "[Logical Replication Failover]"
+        "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
+    },
+    "CDC053": {
+        "area": "failover",
+        "severity": "fail (per slot)",
+        "name": "synchronized_standby_slots names a slot that cannot confirm WAL",
+        "what": "A slot named in synchronized_standby_slots does not exist, is not a physical "
+        "slot, is invalidated, or is inactive (no standby attached).",
+        "why": "The logical WAL sender waits until every named physical slot has confirmed the "
+        "WAL before it sends it to the consumer. The documentation says logical replication "
+        "does not proceed when a named slot does not exist or is invalidated. If the named slot "
+        "can never confirm, the consumer stops receiving changes while the primary keeps "
+        "running and accepting writes. The documentation does not cover the other cases; "
+        "measured on PostgreSQL 17 and 18 (see the version notes), a logical slot in the list "
+        "and a physical slot with no standby attached, once new WAL is written, block the same "
+        "way.",
+        "fix": "Attach the standby to that slot, or correct the list to existing physical slots "
+        "of live standbys (reloadable), or empty it.",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-SYNCHRONIZED-STANDBY-SLOTS",
+    },
+    "CDC055": {
+        "area": "failover",
+        "severity": "fail (info when no failover slot exists)",
+        "name": "sync_replication_slots is off on the standby",
+        "what": "With --standby-dsn: sync_replication_slots = off on the standby while the "
+        "primary has failover slots.",
+        "why": "The standby does not synchronize the slots, so they are missing after a promotion.",
+        "fix": "On the standby: ALTER SYSTEM SET sync_replication_slots = on; "
+        "SELECT pg_reload_conf();",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-SYNC-REPLICATION-SLOTS",
+    },
+    "CDC056": {
+        "area": "failover",
+        "severity": "fail (info when no failover slot and no sync)",
+        "name": "hot_standby_feedback is off on the standby",
+        "what": "With --standby-dsn: hot_standby_feedback = off on the standby.",
+        "why": "Slot synchronization requires hot_standby_feedback = on on the standby. Without "
+        "it the primary may remove rows the synchronized slots still need and the standby's "
+        "copy is invalidated.",
+        "fix": "On the standby: ALTER SYSTEM SET hot_standby_feedback = on; "
+        "SELECT pg_reload_conf();",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-HOT-STANDBY-FEEDBACK",
+        "links": "[Logical Replication Failover]"
+        "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
+    },
+    "CDC057": {
+        "area": "failover",
+        "severity": "fail (info when no failover slot and no sync)",
+        "name": "primary_slot_name is empty on the standby",
+        "what": "With --standby-dsn: the standby streams without a physical replication slot.",
+        "why": "Slot synchronization needs a physical slot between standby and primary so the "
+        "primary keeps the WAL and catalog rows the synchronized slots need.",
+        "fix": "Create a physical slot on the primary, set primary_slot_name on the standby, and "
+        "name the slot in synchronized_standby_slots on the primary.",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-PRIMARY-SLOT-NAME",
+    },
+    "CDC058": {
+        "area": "failover",
+        "severity": "fail (info when no failover slot and no sync, or when unreadable)",
+        "name": "primary_conninfo has no dbname on the standby",
+        "what": "With --standby-dsn: the standby's primary_conninfo has no dbname. The string "
+        "holds a password, so it is parsed and never printed; a role that cannot read it gets "
+        "an info finding.",
+        "why": "The slot synchronization worker connects to a database on the primary and needs "
+        "dbname in primary_conninfo.",
+        "fix": "On the standby: add dbname=<database> to primary_conninfo and reload.",
+        "versions": "17-18",
+        "page": "runtime-config-replication.html#GUC-PRIMARY-CONNINFO",
+        "links": "[Logical Replication Failover]"
+        "(https://www.postgresql.org/docs/17/logical-replication-failover.html)",
+    },
+    "CDC059": {
+        "area": "failover",
+        "severity": "warn (per slot)",
+        "name": "failover slot is not ready to promote",
+        "what": "With --standby-dsn: a failover slot of the primary is missing on the standby, "
+        "or exists there with synced = false, or is temporary or invalidated. The readiness "
+        "expression is the documentation's: synced AND NOT temporary AND invalidation_reason "
+        "IS NULL.",
+        "why": "Promoting now would leave the consumer without its slot.",
+        "fix": "Fix CDC055 to CDC058, then wait for the slot to show failover_ready on the "
+        "standby, or call pg_sync_replication_slots() on the standby once.",
+        "versions": "17-18",
+        "page": "logical-replication-failover.html",
+    },
+    "CDC060": {
+        "area": "debezium",
+        "severity": "warn",
+        "name": "plugin.name is not pgoutput",
+        "what": "With --debezium: the effective plugin.name (default decoderbufs) is not pgoutput.",
+        "why": "pgoutput ships with PostgreSQL; other plugins must be installed as a library on "
+        "the server, which many managed services do not offer. The publication checks apply to "
+        "pgoutput only and are skipped otherwise.",
+        "fix": "Set plugin.name to pgoutput. An existing slot keeps its plugin (CDC064).",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-property-plugin-name",
+    },
+    "CDC061": {
+        "area": "debezium",
+        "severity": "fail",
+        "name": "database.dbname differs from the connected database",
+        "what": "With --debezium: database.dbname is not set, or is not the database this tool "
+        "is connected to.",
+        "why": "Publications, slots and tables are per database; every other result describes "
+        "the connected database, not the one the connector would capture.",
+        "fix": "Point --dsn at the connector's database, or fix database.dbname.",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-property-database-dbname",
+    },
+    "CDC062": {
+        "area": "debezium",
+        "severity": "fail",
+        "name": "publication prerequisites of publication.autocreate.mode are not met",
+        "what": "With --debezium and pgoutput: the publication is missing and "
+        "publication.autocreate.mode is disabled; or it is missing in all_tables mode and the "
+        "role is not a superuser; or, in filtered mode, the publication is FOR ALL TABLES, or "
+        "the role does not own the existing publication, or cannot create it, or does not own "
+        "a captured table. The role is the connector's database.user "
+        "when that role exists, else the role this tool connected as.",
+        "why": "all_tables runs CREATE PUBLICATION ... FOR ALL TABLES (superuser only); "
+        "filtered runs CREATE PUBLICATION ... FOR TABLE or ALTER PUBLICATION ... SET TABLE, "
+        "which need the CREATE privilege on the database, ownership of the publication and "
+        "ownership of every table in the list (measured, also for tables already published); "
+        "disabled never creates. PostgreSQL rejects adding or dropping tables of a FOR ALL "
+        "TABLES publication.",
+        "fix": "Create the publication yourself as a suitably privileged role and use "
+        "publication.autocreate.mode = disabled, or run the connector as the owner.",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-publication-autocreate-mode",
+        "page": "sql-createpublication.html",
+        "links": "[ALTER PUBLICATION](https://www.postgresql.org/docs/current/"
+        "sql-alterpublication.html)",
+    },
+    "CDC063": {
+        "area": "debezium",
+        "severity": "fail (per table) / warn / info",
+        "name": "captured tables versus the publication",
+        "what": "With --debezium and pgoutput: the connector's schema and table include or "
+        "exclude lists are resolved against the database's tables (comma separated regular "
+        "expressions, full match against schema.table, case insensitive; the schema filter and "
+        "the table filter both apply). A matched table missing from an existing publication is "
+        "a fail (info in filtered mode, where the connector adds it at start). Published tables "
+        "that the filters exclude are one info finding. Filters that match no table are a warn.",
+        "why": "A pgoutput consumer only receives changes of published tables: a captured table "
+        "that is not published never produces an event.",
+        "fix": "ALTER PUBLICATION <p> ADD TABLE <t>, or fix the filters.",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-property-table-include-list",
+        "page": "sql-alterpublication.html",
+    },
+    "CDC064": {
+        "area": "debezium",
+        "severity": "fail",
+        "name": "the connector's slot exists with another plugin, or is in use",
+        "what": "With --debezium: slot.name (default debezium) exists as a physical slot, with a "
+        "plugin other than plugin.name, in another database, or is active.",
+        "why": "A slot keeps the plugin it was created with and belongs to one database, and "
+        "only one consumer can stream from it. The connector cannot start in any of these "
+        "cases. An active slot is expected when the connector in this very file is running.",
+        "fix": "Choose another slot.name, or drop the slot and let the connector create it "
+        "(that means a new snapshot or a gap).",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-property-slot-name",
+        "page": "logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS",
+    },
+    "CDC065": {
+        "area": "debezium",
+        "severity": "warn",
+        "name": "slot.failover does not match the server",
+        "what": "With --debezium: slot.failover is true on a server before PostgreSQL 17; or the "
+        "server is 17 or later and has a physical standby while slot.failover is not true; or "
+        "slot.failover is true and the slot already exists with failover = false.",
+        "why": "The Debezium documentation says the connector does not create a failover slot "
+        "when the primary runs PostgreSQL 16 or earlier, and that slot.failover decides "
+        "whether it creates one (it does not alter an existing slot). Without a failover slot "
+        "the connector has no slot on the new primary after a failover.",
+        "fix": "Upgrade the server for slot.failover; set slot.failover = true and "
+        "synchronized_standby_slots; recreate an existing slot.",
+        "versions": "Debezium 3.7; PostgreSQL 13-18 (failover slots: 17)",
+        "debezium": "postgresql-property-slot-failover",
+        "page": "logical-replication-failover.html",
+    },
+    "CDC066": {
+        "area": "debezium",
+        "severity": "warn",
+        "name": "no heartbeat",
+        "what": "With --debezium: heartbeat.interval.ms is 0 or absent (the default is 0).",
+        "why": "The Debezium documentation: when many updates happen in the tracked database but "
+        "few concern the captured tables, the connector rarely emits events and never sends "
+        "the latest LSN back, so the server keeps WAL that was already processed. Heartbeats "
+        "let it acknowledge positions.",
+        "fix": "Set heartbeat.interval.ms to a positive value, for example 10000.",
+        "versions": "Debezium 3.7; PostgreSQL 13-18",
+        "debezium": "postgresql-property-heartbeat-interval-ms",
+    },
 }
 
 
@@ -365,6 +617,32 @@ VERSION_NOTES: list[str] = [
     "does not have a replica identity and publishes updates`, and the delete form) are word for "
     "word the same on 13 to 18; the harness runs them on each version and the finding quotes "
     "them.",
+    "Failover slots exist from PostgreSQL 17. CDC051 to CDC059 are evaluated on 17 and 18 and "
+    "their scenarios are `n/a` on 13 to 16; CDC050 is the reverse, evaluated on 13 to 16 only. "
+    "On 17 and 18 the five settings involved (`synchronized_standby_slots`, "
+    "`sync_replication_slots`, `hot_standby_feedback`, `primary_slot_name`, `primary_conninfo`) "
+    "are all reloadable, which is how the scenarios break a running standby without a restart.",
+    "CDC053, measured. The documentation of `synchronized_standby_slots` says logical "
+    "replication does not proceed when a named slot does not exist or is invalidated. On "
+    "PostgreSQL 17 and 18 the scenarios measured more: a named slot that does not exist, a "
+    "named *logical* slot, and a named physical slot with no standby attached (once new WAL is "
+    "written beyond what the slot has confirmed) each block the logical WAL sender. While "
+    "blocked its wait event in `pg_stat_activity` is `WaitForStandbyConfirmation` and the "
+    'server log repeats `replication slot "X" specified in parameter '
+    '"synchronized_standby_slots" does not exist` (or `cannot specify logical replication '
+    "slot ...`, or `... does not have active_pid`); one bad name in a list is enough, and "
+    "emptying the setting unblocks it. Only the first case is in the documentation.",
+    "CDC050 rests on the PostgreSQL 17 release notes ('Enable the failover of logical slots'); "
+    "the PostgreSQL 13 to 16 documentation has no sentence that says logical slots are not "
+    "carried to a standby.",
+    "Debezium: property names and defaults are those of the 3.7 PostgreSQL connector page "
+    "(`plugin.name` defaults to decoderbufs, `slot.name` to debezium, `publication.name` to "
+    "dbz_publication, `publication.autocreate.mode` to all_tables, `slot.failover` to false, "
+    "`heartbeat.interval.ms` to 0). `slot.failover = true` on PostgreSQL 16 or earlier is a "
+    "warn (CDC065), not a fail, because the 3.7 page says the connector then simply does not "
+    "create a failover slot. In `filtered` mode the connector runs `ALTER PUBLICATION ... SET "
+    "TABLE` at every start, so captured tables missing from the publication are info there "
+    "(CDC063) and the privilege rules of CDC062 apply instead.",
     "A read-only session (`default_transaction_read_only = on`) makes the server refuse data and "
     "schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT "
     "pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard "
@@ -373,8 +651,42 @@ VERSION_NOTES: list[str] = [
 ]
 
 
+SOURCES: list[str] = [
+    "PostgreSQL 17 and 18, read 2026-12-01: "
+    "[Logical Replication Failover](https://www.postgresql.org/docs/17/"
+    "logical-replication-failover.html) (and the 18 page); "
+    "[Replication settings](https://www.postgresql.org/docs/17/"
+    "runtime-config-replication.html) (`synchronized_standby_slots`, `sync_replication_slots`, "
+    "`hot_standby_feedback`, `primary_slot_name`, `primary_conninfo`; 18 page); "
+    "[Replication slot synchronization](https://www.postgresql.org/docs/17/"
+    "logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS-SYNCHRONIZATION); "
+    "[pg_replication_slots](https://www.postgresql.org/docs/17/view-pg-replication-slots.html) "
+    "(`failover`, `synced`, `temporary`, `invalidation_reason`); "
+    "[release notes 17.0](https://www.postgresql.org/docs/release/17.0/).",
+    "PostgreSQL 13 to 18 publication privileges, read 2026-12-01: "
+    "[CREATE PUBLICATION](https://www.postgresql.org/docs/current/sql-createpublication.html) "
+    "(CREATE on the database; FOR ALL TABLES needs a superuser; FOR TABLE needs table "
+    "ownership) and [ALTER PUBLICATION](https://www.postgresql.org/docs/current/"
+    "sql-alterpublication.html) (ownership of the publication and of the tables added), "
+    "checked on the 13, 17 and 18 pages. The pages say ownership is needed for the tables "
+    "added; measured on 13, 16, 17 and 18, ALTER PUBLICATION ... SET TABLE needs ownership of "
+    "every table in the new list, also tables the publication already holds, and the check "
+    "follows the measurement.",
+    "Debezium, read 2026-12-01: the PostgreSQL connector page of version 3.7 "
+    "(3.7.1.Final, marked 'latest stable'; 3.8 was in development): <" + DEBEZIUM_DOCS + ">. "
+    "The include and exclude list semantics (comma separated regular expressions, `\\,` for a "
+    "literal comma, full match against `schema.table`, case insensitive, schema and table "
+    "filters both applied) were also confirmed in the Debezium source (`Selectors`, "
+    "`RelationalTableFilters`, `Strings.listOfRegex`). The tool matches with Python's `re`, "
+    "which approximates Java regular expressions: an exotic pattern could match differently.",
+]
+
+
 def docs_url(cid: str, major: int) -> str:
+    """Debezium checks link to the Debezium 3.7 page; all others to the server's PostgreSQL docs."""
     entry = CHECKS[cid]
+    if "debezium" in entry:
+        return f"{DEBEZIUM_DOCS}#{entry['debezium']}"
     page = entry.get("page_18", entry["page"]) if major >= 18 else entry["page"]
     return f"{PG_DOCS}/{major}/{page}"
 
@@ -390,7 +702,8 @@ def render_checks_md() -> str:
         "",
         "This file is generated from `src/pg_cdc_doctor/checks/catalog.py` "
         "(`uv run python scripts/gen_checks_doc.py`); a test fails if it is out of date. "
-        "Links go to the PostgreSQL documentation for the server's major version.",
+        "Links go to the PostgreSQL documentation for the server's major version, and to the "
+        "Debezium 3.7 documentation for the Debezium checks.",
         "",
         "Scope: the *captured tables* are the tables listed with `--tables`, else the "
         "publication's tables with `--publication` (a `FOR ALL TABLES` publication means all "
@@ -400,6 +713,20 @@ def render_checks_md() -> str:
         "when the publication publishes via the partition root; otherwise the leaf partitions "
         "are.",
         "",
+        "Precedence with `--debezium FILE`: the connector file decides. The captured tables are "
+        "the database's tables that its schema and table filters match, the publication is its "
+        "effective `publication.name` (default `dbz_publication`) and the slot is its "
+        "effective `slot.name` (default `debezium`). `--tables` cannot be combined with "
+        "`--debezium` (exit 2). `--publication` and `--slot` are accepted only when they equal "
+        "the file's effective value (otherwise exit 2). With `--debezium` a missing publication "
+        "is judged by CDC062 and not by CDC040, and the slot by CDC064 and not by CDC023.",
+        "",
+        "Exit codes of the optional inputs: `--standby-dsn` must point to a server that is in "
+        "recovery, runs PostgreSQL 17 or later and has the same system identifier as `--dsn`, "
+        "else exit 2. The `--debezium` file must parse and be a PostgreSQL connector, else exit "
+        "2. Neither the standby's password nor `database.password` (nor any key containing "
+        "`password` or `secret`) is ever printed.",
+        "",
     ]
     areas = [
         ("server", "Server"),
@@ -407,13 +734,14 @@ def render_checks_md() -> str:
         ("slots", "Replication slots"),
         ("tables", "Tables"),
         ("publication", "Publication"),
+        ("failover", "Failover and standby"),
+        ("debezium", "Debezium config"),
     ]
     for area, heading in areas:
         lines += [f"## {heading}", ""]
         for cid, c in CHECKS.items():
             if c["area"] != area:
                 continue
-            link = f"{PG_DOCS}/current/{c['page']}"
             lines += [
                 f"### {cid}: {c['name']}",
                 "",
@@ -421,9 +749,16 @@ def render_checks_md() -> str:
                 f"- **What it means:** {c['what']}",
                 f"- **Why it matters for CDC:** {c['why']}",
                 f"- **Fix:** {c['fix']}",
-                f"- **PostgreSQL versions:** {c['versions']}",
-                f"- **PostgreSQL docs:** <{link}>",
-                "",
+                f"- **Versions:** {c['versions']}",
             ]
+            if "page" in c:
+                lines.append(f"- **PostgreSQL docs:** <{PG_DOCS}/current/{c['page']}>")
+            if "debezium" in c:
+                lines.append(f"- **Debezium docs:** <{DEBEZIUM_DOCS}#{c['debezium']}>")
+            if "links" in c:
+                lines.append(f"- **See also:** {c['links']}")
+            lines.append("")
     lines += ["## Version notes", ""] + [f"- {n}" for n in VERSION_NOTES] + [""]
+    lines += ["## Documentation read for the failover and Debezium checks", ""]
+    lines += [f"- {n}" for n in SOURCES] + [""]
     return "\n".join(lines)

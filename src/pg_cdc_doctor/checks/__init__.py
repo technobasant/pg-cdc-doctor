@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
+
+import psycopg
 
 from ..connect import Db
 from ..model import Context, Finding, Options, PubInfo, TableInfo
-from . import publication, role, server, slots, tables
+from . import debezium, failover, publication, role, server, slots, tables
+
+if TYPE_CHECKING:
+    from ..debezium import DebeziumConfig
 
 _ALL_TABLES_SQL = """
 SELECT c.oid::bigint AS oid,
@@ -106,21 +112,89 @@ def _load_publication(db: Db, name: str | None) -> tuple[PubInfo | None, str | N
     )
 
 
-def build_context(db: Db, opts: Options) -> Context:
+def _system_identifier(db: Db) -> str | None:
+    try:
+        return db.one("SELECT system_identifier::text AS s FROM pg_control_system()")["s"]
+    except psycopg.Error:
+        return None
+
+
+def _attach_standby(ctx: Context, standby: Db, target: str) -> None:
+    if not standby.one("SELECT pg_is_in_recovery() AS r")["r"]:
+        raise UsageError(
+            "--standby-dsn: that server is not in recovery, so it is not a standby "
+            "(did --dsn and --standby-dsn get swapped?)"
+        )
+    major = standby.one("SELECT current_setting('server_version_num')::int AS n")["n"] // 10000
+    if major < 17:
+        raise UsageError(
+            f"--standby-dsn: that standby runs PostgreSQL {major}; the standby checks need "
+            "PostgreSQL 17 or later (failover slots and slot synchronization do not exist before)"
+        )
+    mine, theirs = _system_identifier(ctx.db), _system_identifier(standby)
+    if mine and theirs and mine != theirs:
+        raise UsageError(
+            "--standby-dsn: that server has a different system identifier than --dsn, so it is "
+            "not a physical standby of that primary"
+        )
+    ctx.standby, ctx.standby_target = standby, target
+
+
+def _apply_debezium_options(opts: Options, cfg: DebeziumConfig) -> Options:
+    """--debezium decides tables, publication and slot; flags may only repeat what the file says."""
+    if opts.tables is not None:
+        raise UsageError(
+            "--tables cannot be combined with --debezium: the connector's table.include.list, "
+            "table.exclude.list and schema filters already say which tables are captured"
+        )
+    for flag, given, effective, prop in (
+        ("--publication", opts.publication, cfg.publication_name, "publication.name"),
+        ("--slot", opts.slot, cfg.slot_name, "slot.name"),
+    ):
+        if given is not None and given != effective:
+            raise UsageError(
+                f"{flag} {given!r} differs from {prop} in the connector file ({effective!r}); "
+                f"drop {flag} or correct the file"
+            )
+    # CDC023 checks a slot named with --slot; with --debezium CDC064 owns the slot.
+    pub = cfg.publication_name if cfg.plugin == "pgoutput" else None
+    return replace(opts, publication=pub, slot=None)
+
+
+def build_context(
+    db: Db,
+    opts: Options,
+    standby: Db | None = None,
+    debezium: DebeziumConfig | None = None,
+    standby_target: str = "",
+) -> Context:
     ver = db.one("SELECT current_setting('server_version_num')::int AS n, version() AS full")
     ver_str = db.one("SHOW server_version")["server_version"].split(" ")[0]
+    if debezium is not None:
+        opts = _apply_debezium_options(opts, debezium)
     ctx = Context(db=db, ver_num=ver["n"], ver_str=ver_str, opts=opts, settings={})
+    ctx.debezium = debezium
     if ctx.ver_num < 130000:
         ctx.unsupported = True
         ctx.scope = {"mode": "none", "description": "not evaluated: unsupported server version"}
         return ctx
+    if standby is not None:
+        _attach_standby(ctx, standby, standby_target)
     ctx.settings = {
         r["name"]: r["setting"] for r in db.query("SELECT name, setting FROM pg_settings")
     }
     ctx.all_tables = [_table(r) for r in db.query(_ALL_TABLES_SQL)]
     by_name = {t.qname: t for t in ctx.all_tables}
 
-    pub, missing, note = _load_publication(db, opts.publication)
+    pgoutput = debezium is None or debezium.plugin == "pgoutput"
+    if pgoutput:
+        pub, missing, note = _load_publication(db, opts.publication)
+    else:
+        pub, missing, note = None, None, None
+    if debezium is not None and missing is not None:
+        # The connector decides what a missing publication means (CDC062), not CDC040.
+        ctx.facts["deb_publication_missing"] = missing
+        missing = None
     ctx.publication, ctx.pub_missing = pub, missing
     if pub is not None:
         if pub.alltables:
@@ -137,7 +211,15 @@ def build_context(db: Db, opts: Options) -> Context:
             }
 
     scope: dict[str, Any]
-    if opts.tables is None and opts.publication is not None and pub is not None:
+    if debezium is not None:
+        ctx.scope_tables = debezium.resolve(ctx.all_tables)
+        how = f"tables captured by {debezium.source} (Debezium schema and table filters)"
+        scope = {
+            "mode": "debezium",
+            "publication": opts.publication,
+            "connector": debezium.source,
+        }
+    elif opts.tables is None and opts.publication is not None and pub is not None:
         if pub.alltables:
             ctx.scope_tables = list(ctx.all_tables)
             how = f"publication '{pub.name}' (FOR ALL TABLES: all user tables)"
@@ -160,13 +242,17 @@ def build_context(db: Db, opts: Options) -> Context:
         ctx.scope_tables = list(ctx.all_tables)
         how = "all user tables in non-system schemas (neither --publication nor --tables given)"
         scope = {"mode": "all-user-tables", "publication": None}
-    if opts.publication is not None and pub is None:
+    if debezium is None and opts.publication is not None and pub is None:
         how += f"; publication '{opts.publication}' was not found, see CDC040"
         if opts.tables is None:
             ctx.scope_tables = list(ctx.all_tables)
             scope["mode"] = "all-user-tables"
     scope["publication_checked"] = pub.name if pub else None
-    if pub is None and opts.publication is None and note:
+    if debezium is not None and not pgoutput:
+        scope["publication_note"] = (
+            f"publication checks skipped: plugin.name is {debezium.plugin}, not pgoutput"
+        )
+    elif pub is None and opts.publication is None and note:
         scope["publication_note"] = f"publication checks skipped: {note}"
     scope["description"] = f"{how}: {len(ctx.scope_tables)} table(s)"
     scope["tables"] = [t.qname for t in ctx.scope_tables]
@@ -178,7 +264,7 @@ def run_checks(ctx: Context) -> list[Finding]:
     if ctx.unsupported:
         return server.version_findings(ctx)
     out: list[Finding] = []
-    for module in (server, role, slots, tables, publication):
+    for module in (server, role, slots, tables, publication, failover, debezium):
         out.extend(module.run(ctx))
     return out
 
