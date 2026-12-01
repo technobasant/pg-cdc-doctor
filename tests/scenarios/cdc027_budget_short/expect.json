@@ -1,0 +1,16 @@
+{
+  "description": "A 64MB retention budget against about 100MB of WAL written in seconds: the budget lasts well under an hour.",
+  "min_version": 14,
+  "server_args": [
+    "max_slot_wal_keep_size=64MB"
+  ],
+  "must": [
+    "CDC027:max_slot_wal_keep_size"
+  ],
+  "severity": {
+    "CDC027:max_slot_wal_keep_size": "warn"
+  },
+  "fix_contains": {
+    "CDC027": "Raise max_slot_wal_keep_size"
+  }
+}

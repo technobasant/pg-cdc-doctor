@@ -1,0 +1,15 @@
+{
+  "description": "A slot's catalog_xmin is older than autovacuum_freeze_max_age (100000) but not yet at the failsafe age.",
+  "server_args": [
+    "autovacuum_freeze_max_age=100000"
+  ],
+  "must": [
+    "CDC025:cdc025_held"
+  ],
+  "severity": {
+    "CDC025:cdc025_held": "warn"
+  },
+  "detail_contains": {
+    "CDC025": "catalog_xmin"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "description": "A standby that can decode: PostgreSQL 16+, hot_standby_feedback on, a physical slot.",
+  "pair": true,
+  "min_version": 16,
+  "args": [
+    "--dsn",
+    "{standby_dsn}"
+  ],
+  "standby_args": [
+    "hot_standby_feedback=on"
+  ],
+  "must": [
+    "CDC029:standby"
+  ],
+  "severity": {
+    "CDC029:standby": "info"
+  },
+  "must_not": [
+    "CDC029:hot_standby_feedback",
+    "CDC029:primary_slot_name"
+  ],
+  "detail_contains": {
+    "CDC029": "pg_log_standby_snapshot"
+  }
+}

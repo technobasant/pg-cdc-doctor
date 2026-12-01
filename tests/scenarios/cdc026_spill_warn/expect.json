@@ -1,0 +1,16 @@
+{
+  "description": "One large transaction decoded with logical_decoding_work_mem = 64kB spills hundreds of MB to disk.",
+  "min_version": 14,
+  "server_args": [
+    "logical_decoding_work_mem=64kB"
+  ],
+  "must": [
+    "CDC026:cdc026_spill"
+  ],
+  "severity": {
+    "CDC026:cdc026_spill": "warn"
+  },
+  "detail_contains": {
+    "CDC026": "logical_decoding_work_mem"
+  }
+}

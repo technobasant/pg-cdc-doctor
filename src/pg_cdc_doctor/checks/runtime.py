@@ -31,7 +31,10 @@ ctx.facts["runtime_slots"]: list of dicts, one per logical slot, ordered by slot
 ctx.facts["runtime_wal"]: dict, once per run
     keep_size_bytes        int | None   max_slot_wal_keep_size in bytes; None when unbounded (-1)
     unbounded              bool
-    rate_bytes_per_s       float | None average WAL written per second
+    rate_bytes_per_s       float | None average WAL written per second; a pg_stat_wal window
+                                        under ten minutes (a fresh server: the startup burst
+                                        dominates it) is counted as ten minutes, so the rate is
+                                        then a floor and retention_hours a ceiling
     rate_source            str | None   "pg_stat_wal" (14+, since the statistics were reset),
                                         "sample" (--sample SECONDS) or None (not measured)
     window_seconds         float | None how long the rate was measured over
@@ -236,7 +239,7 @@ def _gather_wal(ctx: Context) -> dict[str, Any]:
         rows = ctx.db.query(_WAL_STATS_SQL)
         row = rows[0] if rows else {}
         if row.get("window_seconds") and row["window_seconds"] > 0:
-            rate = row["wal_bytes"] / row["window_seconds"]
+            rate = row["wal_bytes"] / max(row["window_seconds"], SHORT_WINDOW_S)
             wal["rate_source"], wal["window_seconds"] = "pg_stat_wal", row["window_seconds"]
     wal["rate_bytes_per_s"] = rate
     if rate and wal["keep_size_bytes"] is not None:
@@ -562,13 +565,22 @@ def _cdc027(ctx: Context, wal: dict[str, Any]) -> list[Finding]:
         how = "not measured (PostgreSQL 13 has no pg_stat_wal; pass --sample SECONDS)"
     elif source == "sample":
         how = f"sampled over {format_age(window)}"
+    elif window is not None and window < SHORT_WINDOW_S:
+        how = (
+            f"pg_stat_wal, the {format_age(window)} since its statistics were reset, "
+            f"counted as {format_age(SHORT_WINDOW_S)}"
+        )
     else:
         how = f"pg_stat_wal, averaged over the {format_age(window)} since its statistics were reset"
-    caveat = (
-        f" The window is short ({format_age(window)}), so the rate may not be a normal day's."
-        if window is not None and window < SHORT_WINDOW_S
-        else ""
-    )
+    caveat = ""
+    if window is not None and window < SHORT_WINDOW_S:
+        caveat = (
+            f" The window is short ({format_age(window)}), so the rate may not be a normal day's."
+            if source == "sample"
+            else " The statistics were reset only a short while ago, so their WAL volume is "
+            f"counted as if spread over {format_age(SHORT_WINDOW_S)}: the real rate is at least "
+            "this high and the retention at most this long. Run again later, or pass --sample."
+        )
     sized = ""
     fix_sql: tuple[str, ...] = ()
     if rate:

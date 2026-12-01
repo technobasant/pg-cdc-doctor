@@ -1,0 +1,19 @@
+{
+  "description": "idle_replication_slot_timeout of 5 minutes with an inactive slot: the slot is invalidated after 5 idle minutes.",
+  "min_version": 18,
+  "server_args": [
+    "idle_replication_slot_timeout=5min"
+  ],
+  "must": [
+    "CDC014:idle_replication_slot_timeout"
+  ],
+  "severity": {
+    "CDC014:idle_replication_slot_timeout": "warn"
+  },
+  "detail_contains": {
+    "CDC014": "cdc014_idle"
+  },
+  "fix_contains": {
+    "CDC014": "Set idle_replication_slot_timeout"
+  }
+}

@@ -124,7 +124,7 @@ def test_facts_publish_every_documented_key_per_slot_and_for_the_wal():
     ctx, _ = run(
         slots_=[slot("a", xmin_age=5, retained=2048, inactive_seconds=60.0)],
         stats=[stat("a", spill_bytes=7, total_bytes=70)],
-        wal=(MIB * 100, 100.0),
+        wal=(MIB * 3600, 3600.0),
     )
     (row,) = ctx.facts["runtime_slots"]
     assert row["slot_name"] == "a"
@@ -388,6 +388,21 @@ def test_cdc027_sampling_reads_the_lsn_twice_and_wins_over_pg_stat_wal(monkeypat
     assert "sampled over 60s" in f.detail
     assert "35.2 GB per hour" in f.detail
     assert "The window is short (60s)" in f.detail  # under ten minutes
+
+
+def test_cdc027_counts_a_short_pg_stat_wal_window_as_ten_minutes():
+    """A fresh server's startup burst over a few seconds is not a rate: 30 MiB in 20 s would be
+    1.5 MiB/s, but counted over ten minutes it is 0.05 MiB/s, and 1 GiB then lasts 5.7 hours."""
+    ctx, got = run(wal=(30 * MIB, 20), settings={"max_slot_wal_keep_size": "1024"})
+    (f,) = only(got, "CDC027")
+    assert f.severity == "info"
+    assert "counted as 10m" in f.detail and "at least this high" in f.detail
+    assert ctx.facts["runtime_wal"]["window_seconds"] == 20
+    assert ctx.facts["runtime_wal"]["rate_bytes_per_s"] == 30 * MIB / 600
+    # A volume that breaks the budget even when spread over ten minutes still warns.
+    _, got = run(wal=(600 * MIB, 20), settings={"max_slot_wal_keep_size": "1024"})
+    (f,) = only(got, "CDC027")
+    assert f.severity == "warn" and "at most this long" in f.detail
 
 
 def test_cdc027_thirteen_cannot_measure_a_rate_and_says_how_to():

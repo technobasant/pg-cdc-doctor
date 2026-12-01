@@ -1,0 +1,18 @@
+{
+  "description": "A slot's catalog_xmin is older than vacuum_failsafe_age (110000): vacuum on the primary is held back past the failsafe.",
+  "server_args": [
+    "autovacuum_freeze_max_age=100000",
+    "vacuum_failsafe_age=110000"
+  ],
+  "exit_code": 1,
+  "must": [
+    "CDC025:cdc025_held"
+  ],
+  "severity": {
+    "CDC025:cdc025_held": "fail"
+  },
+  "detail_contains": {
+    "CDC025": "catalog_xmin"
+  },
+  "min_version": 14
+}

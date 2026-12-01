@@ -1,0 +1,11 @@
+{
+  "description": "Small transactions never exceed the memory limit: nothing spilled. The scenario asserts no fail or warn finding: ok findings are not part of the harness comparison.",
+  "min_version": 14,
+  "server_args": [
+    "logical_decoding_work_mem=64kB"
+  ],
+  "must": [],
+  "must_not": [
+    "CDC026"
+  ]
+}
