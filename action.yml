@@ -113,11 +113,11 @@ runs:
                 print(f"::add-mask::{pw}")
         ' "$INPUT_DSN" "$INPUT_ARGS" || die "cannot read the dsn or args input"
 
-        work="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pg-cdc-doctor"
-        mkdir -p "$work"
+        # A directory of its own per run: a job that uses the action twice keeps both reports.
+        base="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+        work="$(mktemp -d "$base/pg-cdc-doctor.XXXXXX")" || die "cannot create a work directory"
         json="$work/report.json"
         md="$work/report.md"
-        rm -f "$json" "$md"
 
         if [ -n "$INPUT_PACKAGE" ]; then
           tool=(uvx --from "$INPUT_PACKAGE" pg-cdc-doctor)
