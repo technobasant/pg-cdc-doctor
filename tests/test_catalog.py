@@ -206,7 +206,6 @@ def test_every_id_used_in_code_is_in_the_catalogue():
     assert set(RELEASED_0_1) <= used, sorted(set(RELEASED_0_1) - used)
 
 
-@pytest.mark.xfail(reason="the 0.2 checks are implemented by their workstreams", strict=False)
 def test_every_catalogue_id_is_emitted():
     assert set(CHECKS) <= ids_in_code(), sorted(set(CHECKS) - ids_in_code())
 
