@@ -13,7 +13,7 @@ from typing import Any
 import psycopg
 
 from ..model import Context, Finding
-from ..util import quote_ident
+from ..util import quote_ident, quote_literal
 from ._base import finding
 
 _STANDBY_SETTINGS = (
@@ -73,6 +73,22 @@ def enable_in_place_fix(slot: str) -> str:
         "slot, so stop the consumer first. For a PostgreSQL subscription, disable it, run "
         "ALTER SUBSCRIPTION <name> SET (failover = true), then enable it."
     )
+
+
+def _sync_slots_sql(ctx: Context, f: dict[str, Any]) -> tuple[str, ...]:
+    """ALTER SYSTEM for CDC052, only when the standby's physical slot is known: the standby named
+    one in primary_slot_name (--standby-dsn) and that slot exists on the primary."""
+    if ctx.standby is None:
+        return ()
+    rows = ctx.standby.query(
+        "SELECT name::text AS name, setting FROM pg_settings WHERE name = ANY(%s)",
+        (["primary_slot_name"],),
+    )
+    name = next((r["setting"] for r in rows if r["name"] == "primary_slot_name"), "") or ""
+    name = name.strip()
+    if not name or name not in {s["slot_name"] for s in f["physical_slots"]}:
+        return ()
+    return (f"ALTER SYSTEM SET synchronized_standby_slots = {quote_literal(name)};",)
 
 
 def run(ctx: Context) -> list[Finding]:
@@ -186,6 +202,8 @@ def _primary(ctx: Context, f: dict[str, Any]) -> list[Finding]:
                     "get ahead of the standby, which is what makes the standby safe to promote.",
                     "ALTER SYSTEM SET synchronized_standby_slots = '<physical slot of the "
                     "standby>'; SELECT pg_reload_conf();",
+                    fix_sql=_sync_slots_sql(ctx, f),
+                    fix_kind="online" if _sync_slots_sql(ctx, f) else "",
                 )
             )
         else:

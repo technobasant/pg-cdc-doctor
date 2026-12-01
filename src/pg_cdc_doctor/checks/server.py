@@ -131,6 +131,13 @@ def run(ctx: Context) -> list[Finding]:
             "pg_drop_replication_slot()."
             if sev != "ok"
             else "",
+            fix_sql=(
+                f"-- {used} of {max_slots} slots are in use: this leaves two free.\n"
+                f"ALTER SYSTEM SET max_replication_slots = {used + 2};",
+            )
+            if sev != "ok"
+            else (),
+            fix_kind="restart" if sev != "ok" else "",
         )
     )
 
@@ -152,6 +159,11 @@ def run(ctx: Context) -> list[Finding]:
                 "connection that can be open at the same time: the CDC consumers, the physical "
                 "standbys and every pg_basebackup run. It is not derived from "
                 "max_replication_slots, because a slot can exist without a connection.",
+                fix_sql=(
+                    f"-- {active} of {max_senders} WAL senders are in use: this leaves two free.\n"
+                    f"ALTER SYSTEM SET max_wal_senders = {active + 2};",
+                ),
+                fix_kind="restart",
             )
         )
     else:

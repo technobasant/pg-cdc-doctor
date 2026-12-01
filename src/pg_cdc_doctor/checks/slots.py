@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..model import Context, Finding
-from ..util import format_size
+from ..util import format_size, quote_literal
 from ._base import finding
 
 
@@ -84,6 +84,12 @@ def run(ctx: Context) -> list[Finding]:
                     "amount only grows. Retained WAL = pg_wal_lsn_diff(current LSN, restart_lsn).",
                     f"Restart the consumer, or drop the slot if it is gone: "
                     f"SELECT pg_drop_replication_slot('{slot}');",
+                    fix_sql=(
+                        "-- Only if no consumer will ever read this slot again: the slot's "
+                        "position is lost.\n"
+                        f"SELECT pg_drop_replication_slot({quote_literal(slot)});",
+                    ),
+                    fix_kind="destructive",
                 )
             )
         if retained is not None and retained > limit:

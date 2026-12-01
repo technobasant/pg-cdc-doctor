@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..model import Context, Finding
+from ..model import Context, Finding, TableInfo
 from ..util import quote_ident
 from ._base import finding
 
@@ -13,6 +13,21 @@ _CONSEQUENCE = (
     "not have a replica identity and publishes deletes. INSERT keeps working. This breaks the "
     "product's writes, not only CDC."
 )
+
+
+def _identity_full(sql_name: str) -> str:
+    return (
+        "-- A primary key is the better fix: FULL writes the whole old row to WAL on every UPDATE "
+        "and DELETE.\n"
+        f"ALTER TABLE {sql_name} REPLICA IDENTITY FULL;"
+    )
+
+
+def _identity_repair(t: TableInfo) -> str:
+    """The statement for a table whose identity is NOTHING or points at a dropped index."""
+    if t.has_pk:
+        return f"ALTER TABLE {t.sql_name} REPLICA IDENTITY DEFAULT;"
+    return _identity_full(t.sql_name)
 
 
 def run(ctx: Context) -> list[Finding]:
@@ -37,6 +52,8 @@ def run(ctx: Context) -> list[Finding]:
                     f"Add a primary key, or ALTER TABLE {sq} REPLICA IDENTITY USING INDEX "
                     "<unique not-null index>, or as a last resort "
                     f"ALTER TABLE {sq} REPLICA IDENTITY FULL.",
+                    fix_sql=(_identity_full(sq),),
+                    fix_kind="online",
                 )
             )
         elif t.replident == "n":
@@ -51,6 +68,8 @@ def run(ctx: Context) -> list[Finding]:
                     f"{q} has REPLICA IDENTITY NOTHING, so " + _CONSEQUENCE.format(t=t.name),
                     f"ALTER TABLE {sq} REPLICA IDENTITY DEFAULT (needs a primary key), "
                     "USING INDEX <index>, or FULL.",
+                    fix_sql=(_identity_repair(t),),
+                    fix_kind="online",
                 )
             )
         elif t.replident == "i" and not t.has_replident_index:
@@ -69,6 +88,8 @@ def run(ctx: Context) -> list[Finding]:
                     "NOTHING, so " + _CONSEQUENCE.format(t=t.name),
                     f"ALTER TABLE {sq} REPLICA IDENTITY DEFAULT (needs a primary key), "
                     "USING INDEX <index>, or FULL.",
+                    fix_sql=(_identity_repair(t),),
+                    fix_kind="online",
                 )
             )
         elif t.replident == "f":
@@ -113,6 +134,12 @@ def run(ctx: Context) -> list[Finding]:
                     "will ever arrive for it.",
                     f"ALTER TABLE {sq} SET LOGGED (rewrites the table), or leave it out of the "
                     "captured set.",
+                    fix_sql=(
+                        "-- Rewrites the whole table and holds an ACCESS EXCLUSIVE lock while it "
+                        "does.\n"
+                        f"ALTER TABLE {sq} SET LOGGED;",
+                    ),
+                    fix_kind="online",
                 )
             )
     if not bad_identity:

@@ -39,6 +39,12 @@ def run(ctx: Context) -> list[Finding]:
                 "check looks at the role it connected as.",
                 f"ALTER ROLE {quote_ident(name)} REPLICATION; (RDS/Aurora: GRANT rds_replication "
                 f"TO {quote_ident(name)};) and run this tool as the role the connector will use.",
+                fix_sql=(
+                    "-- This is the role pg-cdc-doctor connected as: use the connector's role "
+                    "if it is another one.\n"
+                    f"ALTER ROLE {quote_ident(name)} WITH REPLICATION;",
+                ),
+                fix_kind="online",
             )
         )
 
@@ -54,6 +60,8 @@ def run(ctx: Context) -> list[Finding]:
                 "The connector's initial snapshot reads every captured table with SELECT; "
                 "without the privilege the snapshot, and so the connector start, fails.",
                 f"GRANT SELECT ON {t.sql_name} TO {quote_ident(name)};",
+                fix_sql=(f"GRANT SELECT ON {t.sql_name} TO {quote_ident(name)};",),
+                fix_kind="online",
             )
         )
     if not denied:
