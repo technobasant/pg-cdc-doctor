@@ -58,6 +58,12 @@ include = [
     "/NOTICE",
 ]
 
+[tool.uv]
+# Supply-chain guard: never resolve a release younger than three days. It lives
+# here, not only in a personal uv.toml, so the lockfile means the same thing on
+# every machine and in CI.
+exclude-newer = "3 days"
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
