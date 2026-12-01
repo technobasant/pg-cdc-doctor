@@ -8,17 +8,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ._version import __version__
-from .model import RANK, Finding
+from .model import AREAS, RANK, Finding
 
-AREAS = [
-    ("server", "Server"),
-    ("role", "Role"),
-    ("slots", "Replication slots"),
-    ("tables", "Tables"),
-    ("publication", "Publication"),
-    ("failover", "Failover and standby"),
-    ("debezium", "Debezium config"),
-]
 _LABEL = {"fail": "FAIL", "warn": "WARN", "info": "INFO", "ok": "ok"}
 _SORT = {"fail": 0, "warn": 1, "info": 2, "ok": 3}
 
@@ -31,6 +22,10 @@ class Report:
     target: str = ""
     standby_target: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
+    # Findings dropped by --ignore before the summary and exit code were computed.
+    ignored: list[Finding] = field(default_factory=list)
+    # The SQL script rendered for --fix-sql (None without the flag). Only main() writes it.
+    fix_script: str | None = None
 
     def summary(self) -> dict[str, int]:
         return {
@@ -52,7 +47,34 @@ class Report:
             "scope": self.scope,
             "findings": [f.to_dict() for f in ordered],
             "summary": self.summary(),
+            "ignored": [
+                {"id": f.id, "subject": f.subject, "severity": f.severity} for f in self.ignored
+            ],
         }
+
+
+def parse_ignore(spec: str) -> tuple[str, str | None]:
+    """'CDC030' -> ('CDC030', None); 'CDC030:public.t' -> ('CDC030', 'public.t').
+
+    The subject is everything after the first colon, so a subject may itself contain colons.
+    """
+    cid, sep, subject = spec.partition(":")
+    return cid.strip().upper(), (subject if sep else None)
+
+
+def split_ignored(
+    findings: list[Finding], specs: tuple[str, ...]
+) -> tuple[list[Finding], list[Finding]]:
+    """Split findings into (kept, ignored) by --ignore specs (ID, or ID:SUBJECT, exact subject)."""
+    patterns = [parse_ignore(spec) for spec in specs]
+    kept: list[Finding] = []
+    ignored: list[Finding] = []
+    for f in findings:
+        hit = any(
+            f.id == cid and (subject is None or f.subject == subject) for cid, subject in patterns
+        )
+        (ignored if hit else kept).append(f)
+    return kept, ignored
 
 
 def _area_index(area: str) -> int:
@@ -91,6 +113,8 @@ def render_text(report: Report, verbose: bool = False, width: int = 100) -> str:
                 lines += _wrap(f"detail: {f.detail}", width)
             if f.fix and f.severity != "ok":
                 lines += _wrap(f"fix: {f.fix}", width)
+    if report.ignored:
+        lines += ["", f"{len(report.ignored)} finding(s) ignored by --ignore"]
     s = report.summary()
     lines += ["", f"summary: {s['fail']} fail, {s['warn']} warn, {s['info']} info"]
     return "\n".join(lines)

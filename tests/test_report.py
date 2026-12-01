@@ -5,7 +5,13 @@ import json
 import pytest
 
 from pg_cdc_doctor.model import Finding
-from pg_cdc_doctor.report import Report, render_json, render_text
+from pg_cdc_doctor.report import (
+    Report,
+    parse_ignore,
+    render_json,
+    render_text,
+    split_ignored,
+)
 
 
 def f(cid, sev, subject="", area="tables", title="t", detail="d", fix="x"):
@@ -48,11 +54,20 @@ def test_json_shape():
         f("CDC030", "fail", "public.t"), f("CDC004", "warn", "max_slot_wal_keep_size", "server")
     )
     data = json.loads(render_json(r))
-    assert list(data) == ["version", "server_version", "scope", "findings", "summary"]
+    assert list(data) == [
+        "version",
+        "server_version",
+        "scope",
+        "findings",
+        "summary",
+        "ignored",
+    ]
+    assert data["ignored"] == []
     assert data["server_version"] == "16.4"
     assert data["summary"] == {"fail": 1, "warn": 1, "info": 0}
     assert set(data["findings"][0]) == {
         "id", "severity", "area", "subject", "title", "detail", "fix", "docs_url",
+        "fix_sql", "fix_kind",
     }  # fmt: skip
     # server area is listed before tables, then by severity
     assert [x["id"] for x in data["findings"]] == ["CDC004", "CDC030"]
@@ -93,3 +108,50 @@ def test_text_notes_the_scope_note():
 def test_finding_rejects_unknown_severity():
     with pytest.raises(ValueError):
         Finding("X", "critical", "t")
+
+
+# ------------------------------------------------------------------------------------- --ignore
+
+
+def test_parse_ignore():
+    assert parse_ignore("CDC030") == ("CDC030", None)
+    assert parse_ignore("cdc030") == ("CDC030", None)
+    assert parse_ignore("CDC030:public.t") == ("CDC030", "public.t")
+    assert parse_ignore("CDC041:pub:insert") == ("CDC041", "pub:insert")  # the subject keeps colons
+
+
+def test_split_ignored_by_id_and_by_exact_subject():
+    items = [
+        f("CDC030", "fail", "public.a"),
+        f("CDC030", "fail", "public.b"),
+        f("CDC004", "warn", "max_slot_wal_keep_size"),
+    ]
+    kept, dropped = split_ignored(items, ("CDC004",))
+    assert [x.id for x in kept] == ["CDC030", "CDC030"] and [x.id for x in dropped] == ["CDC004"]
+    kept, dropped = split_ignored(items, ("CDC030:public.a",))
+    assert [x.subject for x in dropped] == ["public.a"]
+    assert [x.subject for x in kept] == ["public.b", "max_slot_wal_keep_size"]
+    kept, dropped = split_ignored(items, ("CDC030:public",))  # exact match, not a prefix
+    assert dropped == [] and len(kept) == 3
+    kept, dropped = split_ignored(items, ())
+    assert kept == items and dropped == []
+
+
+def test_ignored_findings_are_listed_in_json_and_leave_the_summary():
+    r = make(f("CDC030", "fail", "public.t"))
+    r.ignored = [f("CDC004", "warn", "max_slot_wal_keep_size", "server")]
+    data = json.loads(render_json(r))
+    assert data["ignored"] == [
+        {"id": "CDC004", "subject": "max_slot_wal_keep_size", "severity": "warn"}
+    ]
+    assert data["summary"] == {"fail": 1, "warn": 0, "info": 0}
+
+
+def test_text_counts_the_ignored_findings_only_when_there_are_some():
+    r = make(f("CDC030", "fail", "public.t"))
+    assert "ignored by --ignore" not in render_text(r)
+    r.ignored = [f("CDC004", "warn"), f("CDC005", "warn")]
+    text = render_text(r)
+    assert "2 finding(s) ignored by --ignore" in text
+    assert text.rstrip().endswith("summary: 1 fail, 0 warn, 0 info")
+    assert text.index("ignored by --ignore") < text.index("summary:")

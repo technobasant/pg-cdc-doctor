@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import sys
 
 import psycopg
 
-from . import debezium
+from . import debezium, fixsql, profiles
 from ._version import __version__
 from .checks import UsageError, build_context, run_checks
+from .checks.catalog import CHECKS, docs_url
 from .connect import (
     DEFAULT_STATEMENT_TIMEOUT_MS,
     ConnectError,
@@ -20,7 +23,7 @@ from .connect import (
     scrub,
 )
 from .model import Options
-from .report import Report, render_json, render_text
+from .report import Report, parse_ignore, render_json, render_text, split_ignored
 from .util import parse_duration_ms, parse_size
 
 
@@ -36,6 +39,31 @@ def _duration(text: str) -> int:
         return parse_duration_ms(text)
     except ValueError as exc:
         raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def _ignore_spec(text: str) -> str:
+    cid, subject = parse_ignore(text)
+    if not re.fullmatch(r"CDC\d{3}", cid):
+        raise argparse.ArgumentTypeError(f"expected ID or ID:SUBJECT (e.g. CDC030), got {text!r}")
+    if cid not in CHECKS:
+        raise argparse.ArgumentTypeError(f"{cid} is not a check ID (see docs/checks.md)")
+    if subject is not None and not subject:
+        raise argparse.ArgumentTypeError(f"{text!r}: the subject after ':' is empty")
+    return f"{cid}:{subject}" if subject is not None else cid
+
+
+def _seconds(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number of seconds: {text!r}") from None
+    if not value >= 0:  # also rejects nan
+        raise argparse.ArgumentTypeError(f"must be 0 or more seconds, got {text!r}")
+    return value
+
+
+# Formats that exist as a name but have no renderer yet; they exit 2 before connecting.
+_PLANNED_FORMATS = ("markdown", "prometheus")
 
 
 def parse_tables(text: str) -> tuple[tuple[str, str], ...]:
@@ -90,6 +118,31 @@ def build_parser() -> argparse.ArgumentParser:
         "from it. database.password and any other key containing 'password' or 'secret' are "
         "never printed.",
     )
+    c.add_argument(
+        "--target-dsn",
+        metavar="DSN",
+        help="connection string of the subscriber (native logical replication): a second read-only "
+        "connection, opened like --dsn. Password never printed.",
+    )
+    c.add_argument(
+        "--consumer",
+        metavar="NAME",
+        choices=profiles.names(),
+        default="generic",
+        help="the CDC consumer the findings are judged for: "
+        + ", ".join(profiles.names())
+        + " (default: generic)",
+    )
+    c.add_argument(
+        "--connect-url",
+        metavar="URL",
+        help="Kafka Connect REST base URL: adds the connector checks CDC080-CDC083.",
+    )
+    c.add_argument(
+        "--connector",
+        metavar="NAME",
+        help="connector name on the Kafka Connect cluster (with --connect-url)",
+    )
     c.add_argument("--publication", metavar="NAME", help="publication the consumer will use")
     c.add_argument(
         "--tables",
@@ -99,7 +152,35 @@ def build_parser() -> argparse.ArgumentParser:
         "(CDC044). Cannot be combined with --debezium.",
     )
     c.add_argument("--slot", metavar="NAME", help="replication slot the consumer will use")
-    c.add_argument("--format", choices=["text", "json"], default="text")
+    c.add_argument(
+        "--format",
+        choices=["text", "json", *_PLANNED_FORMATS],
+        default="text",
+        help="report format (markdown and prometheus are not implemented yet)",
+    )
+    c.add_argument(
+        "--ignore",
+        action="append",
+        type=_ignore_spec,
+        default=[],
+        metavar="ID[:SUBJECT]",
+        help="drop the findings of a check (CDC030) or only those about one subject "
+        "(CDC030:public.orders) before the summary and exit code; repeatable. The report counts "
+        "what was dropped.",
+    )
+    c.add_argument(
+        "--fix-sql",
+        metavar="FILE",
+        help="write the SQL behind the findings to FILE for review (never run by this tool; "
+        "refuses to overwrite an existing file)",
+    )
+    c.add_argument(
+        "--sample",
+        type=_seconds,
+        default=0.0,
+        metavar="SECONDS",
+        help="watch slots for this long and report rates (default: 0, a point-in-time check)",
+    )
     c.add_argument(
         "--fail-on",
         choices=["fail", "warn"],
@@ -128,7 +209,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="per-statement timeout, e.g. 10s or 500ms (default: 10s)",
     )
     c.add_argument("-v", "--verbose", action="store_true", help="text format: also print details")
+    e = sub.add_parser(
+        "explain",
+        help="print what a check means",
+        description="Print the name, area, severity, versions, meaning, reason and fix of a "
+        "check, and its documentation link. Does not connect to a database.",
+    )
+    e.add_argument("check_id", metavar="CDCxxx", help="a check ID, e.g. CDC030")
     return p
+
+
+def _open(dsn: str, flag: str, timeout_ms: int):
+    """A second read-only connection; its errors name the flag."""
+    try:
+        return connect(dsn, timeout_ms)
+    except ConnectError as exc:
+        raise ConnectError(f"{flag}: {exc}") from None
 
 
 def run_check(args: argparse.Namespace) -> tuple[Report, int]:
@@ -138,40 +234,90 @@ def run_check(args: argparse.Namespace) -> tuple[Report, int]:
         slot=args.slot,
         max_retained_wal=args.max_retained_wal,
         long_xact_minutes=args.long_xact_minutes,
+        consumer=args.consumer,
+        ignore=tuple(args.ignore),
+        sample_seconds=args.sample,
+        connect_url=args.connect_url,
+        connector=args.connector,
     )
     cfg = debezium.load(args.debezium) if args.debezium else None  # fail before connecting
     db = connect(args.dsn, args.statement_timeout)
     standby = None
+    target = None
     try:
         standby_target = ""
         if args.standby_dsn:
-            try:
-                standby = connect(args.standby_dsn, args.statement_timeout)
-            except ConnectError as exc:
-                raise ConnectError(f"--standby-dsn: {exc}") from None
+            standby = _open(args.standby_dsn, "--standby-dsn", args.statement_timeout)
             standby_target = describe_target(standby)
-        ctx = build_context(db, opts, standby=standby, debezium=cfg, standby_target=standby_target)
-        findings = run_checks(ctx)
+        if args.target_dsn:
+            target = _open(args.target_dsn, "--target-dsn", args.statement_timeout)
+        ctx = build_context(
+            db, opts, standby=standby, debezium=cfg, standby_target=standby_target, target=target
+        )
+        kept, ignored = split_ignored(run_checks(ctx), opts.ignore)
         report = Report(
             server_version=ctx.ver_str,
             scope=ctx.scope,
-            findings=findings,
+            findings=kept,
             target=describe_target(db),
             standby_target=standby_target,
+            ignored=ignored,
         )
+        if args.fix_sql:
+            report.fix_script = fixsql.render(kept, ctx, filename=args.fix_sql)
     finally:
         db.close()
         if standby is not None:
             standby.close()
+        if target is not None:
+            target.close()
     return report, report.exit_code(args.fail_on)
 
 
 def _scrub_all(text: str, args: argparse.Namespace) -> str:
-    return scrub(scrub(text, args.dsn), args.standby_dsn)
+    for dsn in (args.dsn, args.standby_dsn, args.target_dsn):
+        text = scrub(text, dsn)
+    return text
+
+
+def explain(check_id: str) -> int:
+    cid = check_id.strip().upper()
+    entry = CHECKS.get(cid)
+    if entry is None:
+        print(f"error: {check_id!r} is not a check ID (see docs/checks.md)", file=sys.stderr)
+        return 2
+    print(f"{cid}: {entry['name']}")
+    for label, key in (
+        ("area", "area"),
+        ("severity", "severity"),
+        ("versions", "versions"),
+        ("what", "what"),
+        ("why", "why"),
+        ("fix", "fix"),
+    ):
+        print(f"{label}: {entry[key]}")
+    url = docs_url(cid)
+    if url:
+        print(f"docs: {url}")
+    return 0
+
+
+def _write_fix_script(path: str, script: str) -> None:
+    """Create the file, never overwrite one (mode "x" fails if it exists, even in a race)."""
+    with open(path, "x", encoding="utf-8") as fh:
+        fh.write(script)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)  # argparse exits with 2 on usage errors
+    if args.command == "explain":
+        return explain(args.check_id)
+    if args.format in _PLANNED_FORMATS:
+        print(f"error: format {args.format} is not implemented yet", file=sys.stderr)
+        return 2
+    if args.fix_sql and os.path.lexists(args.fix_sql):
+        print(f"error: --fix-sql: {args.fix_sql} already exists; not overwriting", file=sys.stderr)
+        return 2
     try:
         report, code = run_check(args)
     except ConnectError as exc:
@@ -196,6 +342,18 @@ def main(argv: list[str] | None = None) -> int:
         print(render_json(report))
     else:
         print(render_text(report, verbose=args.verbose))
+    if report.fix_script is not None:
+        try:
+            _write_fix_script(args.fix_sql, report.fix_script)
+        except FileExistsError:
+            print(
+                f"error: --fix-sql: {args.fix_sql} already exists; not overwriting", file=sys.stderr
+            )
+            return 2
+        except OSError as exc:
+            print(f"error: --fix-sql: cannot write {args.fix_sql}: {exc.strerror}", file=sys.stderr)
+            return 2
+        print(f"fix script written to {args.fix_sql}", file=sys.stderr)
     return code
 
 
