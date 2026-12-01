@@ -176,7 +176,10 @@ def test_query_guard_refuses_a_write_before_it_reaches_the_server(container):
 
 def _snapshot(c: harness.Container) -> dict[str, list]:
     """Everything the tool could plausibly change, read as superuser. Replication connections are
-    compared by identity, not by position, because a live standby's LSNs move on their own."""
+    compared by identity, not by position, because a live standby's LSNs move on their own; for the
+    same reason a physical slot's restart_lsn is left out: the standby's feedback moves it when
+    the primary logs a record of its own, tool or no tool (seen once on 19, a 64-byte step
+    between two snapshots a few seconds apart)."""
     queries = {
         "write counters": (
             "SELECT relname, n_tup_ins, n_tup_upd, n_tup_del, n_tup_hot_upd"
@@ -184,7 +187,8 @@ def _snapshot(c: harness.Container) -> dict[str, list]:
         ),
         "slots": (
             "SELECT slot_name, plugin, slot_type, database, temporary, active,"
-            " restart_lsn::text, confirmed_flush_lsn::text, catalog_xmin::text, wal_status"
+            " CASE WHEN slot_type = 'physical' THEN NULL ELSE restart_lsn::text END,"
+            " confirmed_flush_lsn::text, catalog_xmin::text, wal_status"
             " FROM pg_replication_slots ORDER BY slot_name"
         ),
         "replication connections": (

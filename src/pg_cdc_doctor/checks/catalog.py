@@ -696,7 +696,7 @@ VERSION_NOTES: list[str] = [
     "TABLE` at every start, so captured tables missing from the publication are info there "
     "(CDC063) and the privilege rules of CDC062 apply instead.",
     "A read-only session (`default_transaction_read_only = on`) makes the server refuse data and "
-    "schema writes with SQLSTATE 25006 on 13 to 18, but it does not stop `SELECT "
+    "schema writes with SQLSTATE 25006 on 13 to 19, but it does not stop `SELECT "
     "pg_create_logical_replication_slot(...)` or `ALTER SYSTEM`; the tool's statement guard "
     "therefore accepts a statement only if every function it calls is on an allowlist and none "
     "is on a deny-list of state-changing functions, and it refuses constructs that could hide a "

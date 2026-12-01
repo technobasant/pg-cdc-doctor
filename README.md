@@ -300,21 +300,24 @@ state it produced; for CDC053 it asserts the WAL sender's wait event. The failov
 a primary and a streaming standby (`pg_basebackup -R`) in Docker.
 
 `results/matrix.md` is the result of running all scenarios on PostgreSQL 13.23, 14.24, 15.19,
-16.15, 17.12 and 18.7 (`uv run python scripts/matrix.py`, needs Docker):
+16.15, 17.12, 18.7 and 19.0 (`uv run python scripts/matrix.py`, needs Docker):
 
 | PostgreSQL | Server | Pass | Fail | Error | n/a |
 |---|---|---|---|---|---|
-| 13 | 13.23 | 55 | 0 | 0 | 23 |
-| 14 | 14.24 | 55 | 0 | 0 | 23 |
-| 15 | 15.19 | 60 | 0 | 0 | 18 |
-| 16 | 16.15 | 60 | 0 | 0 | 18 |
-| 17 | 17.12 | 71 | 0 | 0 | 7 |
-| 18 | 18.7 | 75 | 0 | 0 | 3 |
+| 13 | 13.23 | 55 | 0 | 0 | 25 |
+| 14 | 14.24 | 55 | 0 | 0 | 25 |
+| 15 | 15.19 | 60 | 0 | 0 | 20 |
+| 16 | 16.15 | 60 | 0 | 0 | 20 |
+| 17 | 17.12 | 71 | 0 | 0 | 9 |
+| 18 | 18.7 | 75 | 0 | 0 | 5 |
+| 19 | 19.0 | 76 | 0 | 0 | 4 |
 
-Each version ran 78 scenarios; the counts are scenarios, not checks.
+Each version ran 80 scenarios; the counts are scenarios, not checks.
 
 `n/a` means the scenario does not apply to that version: column lists and row filters exist from
-15, failover slots from 17, and CDC050 is about servers older than 17. Four scenarios (`clean`,
+15, failover slots from 17, CDC050 is about servers older than 17, and `wal_level = replica`
+is a `fail` up to 18 and a `warn` on 19 (`cdc001_wal_level_replica` runs on 13 to 18,
+`cdc001_pg19_replica_slot` and `cdc001_pg19_replica_noslot` on 19). Four scenarios (`clean`,
 `clean_all_tables`, `clean_debezium`, `clean_failover`) are negative controls: each must produce no
 `fail` and no `warn` wherever it runs.
 
