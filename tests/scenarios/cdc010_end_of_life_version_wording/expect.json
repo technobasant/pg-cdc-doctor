@@ -1,0 +1,17 @@
+{
+  "description": "PostgreSQL 13 and 14 are out of community support: still checked, still info.",
+  "max_version": 14,
+  "must": [
+    "CDC010:server_version"
+  ],
+  "severity": {
+    "CDC010:server_version": "info"
+  },
+  "detail_contains": {
+    "CDC010": [
+      "end of life",
+      "still run"
+    ]
+  },
+  "max_fail": 0
+}

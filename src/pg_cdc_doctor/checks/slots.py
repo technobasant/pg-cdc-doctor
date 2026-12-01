@@ -12,9 +12,14 @@ def run(ctx: Context) -> list[Finding]:
     named = ctx.opts.slot
     in_recovery = db.one("SELECT pg_is_in_recovery() AS r")["r"]
     lsn_fn = "pg_last_wal_replay_lsn()" if in_recovery else "pg_current_wal_lsn()"
+    has_synced = db.one(
+        "SELECT count(*)::int AS n FROM pg_attribute"
+        " WHERE attrelid = 'pg_replication_slots'::regclass AND attname = 'synced'"
+    )["n"]
     rows = db.query(
         "SELECT slot_name::text AS slot_name, slot_type::text AS slot_type,"
         " plugin::text AS plugin, database::text AS database, active,"
+        f" {'coalesce(synced, false)' if has_synced else 'false'} AS synced,"
         " wal_status::text AS wal_status,"
         f" pg_wal_lsn_diff({lsn_fn}, restart_lsn)::bigint AS retained"
         " FROM pg_replication_slots ORDER BY slot_name"
@@ -32,11 +37,13 @@ def run(ctx: Context) -> list[Finding]:
             explain = {
                 "lost": "WAL the slot needs has been removed: the consumer has missed changes "
                 "and cannot resume. It has to re-snapshot.",
-                "unreserved": "The slot is beyond max_slot_wal_keep_size and its WAL is removed "
-                "at the next checkpoint, after which the consumer cannot resume.",
-                "extended": "The slot holds more WAL than max_wal_size; the consumer is far "
-                "behind and WAL is accumulating (kept only by max_slot_wal_keep_size or "
-                "wal_keep_size).",
+                "unreserved": "The slot no longer retains all the WAL it needs, and some of it "
+                "will be removed at the next checkpoint. It can still go back to reserved or "
+                "extended if the consumer catches up before that checkpoint; after the WAL is "
+                "gone the consumer cannot resume.",
+                "extended": "max_wal_size is exceeded, but the files are still retained, by this "
+                "slot or by wal_keep_size. The consumer is behind and WAL is accumulating; "
+                "nothing has been lost yet.",
             }[status]
             fix = (
                 f"Drop the slot (SELECT pg_drop_replication_slot('{slot}')) and re-snapshot, "
@@ -57,7 +64,9 @@ def run(ctx: Context) -> list[Finding]:
                 )
             )
         retained = r["retained"]
-        if not r["active"]:
+        # A slot synchronized from the primary (PostgreSQL 17+, synced = true) is never read on
+        # the standby by design; it becomes live when the standby is promoted.
+        if not r["active"] and not r["synced"]:
             flagged = True
             amount = (
                 format_size(retained)

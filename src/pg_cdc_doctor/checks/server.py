@@ -9,6 +9,8 @@ from ._base import finding
 AREA = "server"
 
 
+_EOL = {13: "November 2025", 14: "November 2026"}  # community end-of-life, major -> month
+
 MANAGED_PROBES = ("rds.extensions", "cloudsql.logical_decoding", "azure.extensions")
 
 
@@ -48,16 +50,14 @@ def version_findings(ctx: Context) -> list[Finding]:
                 "Upgrade to a supported major version, then run the check again.",
             )
         ]
-    return [
-        finding(
-            ctx,
-            "CDC010",
-            "info",
-            "server_version",
-            f"PostgreSQL {ctx.ver_str}",
-            f"server_version_num = {ctx.ver_num}",
+    detail = f"server_version_num = {ctx.ver_num}"
+    eol = _EOL.get(ctx.ver_num // 10000)
+    if eol:
+        detail += (
+            f". PostgreSQL {ctx.ver_num // 10000} reached end of life in {eol}: it is out of "
+            "community support and gets no more fixes. The checks still run against it."
         )
-    ]
+    return [finding(ctx, "CDC010", "info", "server_version", f"PostgreSQL {ctx.ver_str}", detail)]
 
 
 def run(ctx: Context) -> list[Finding]:
@@ -148,8 +148,10 @@ def run(ctx: Context) -> list[Finding]:
                 f"no free WAL senders ({active} of {max_senders} in use)",
                 "Each streaming consumer, logical or physical, holds one WAL sender for as long "
                 "as it is connected; a new consumer's replication connection is refused.",
-                "Raise max_wal_senders (restart required); keep it at least max_replication_slots "
-                "plus standbys and base-backup clients.",
+                "Raise max_wal_senders (restart required). It has to cover every walsender "
+                "connection that can be open at the same time: the CDC consumers, the physical "
+                "standbys and every pg_basebackup run. It is not derived from "
+                "max_replication_slots, because a slot can exist without a connection.",
             )
         )
     else:
