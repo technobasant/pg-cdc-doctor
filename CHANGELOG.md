@@ -3,9 +3,9 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased: 0.1.0
+## 0.1.0 - 2026-12-01
 
-First release. Not published yet (`__version__` is still `0.1.0.dev0`).
+First release.
 
 ### Added
 

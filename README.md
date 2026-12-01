@@ -21,10 +21,6 @@ uvx pg-cdc-doctor check --help
 
 Python 3.10 or later. The only dependency is psycopg 3.
 
-<!-- TODO(release): the package is not on PyPI until the first v* tag is pushed and the trusted
-publisher is set up (see .github/workflows/release.yml). Before then: `uv sync`, then
-`uv run pg-cdc-doctor`. -->
-
 From a checkout: `uv sync`, then `uv run pg-cdc-doctor check --help`.
 
 ## Quick start
@@ -363,7 +359,21 @@ and its `summary` is `{"fail": 1, "warn": 0, "info": 3}`. Each finding has `id`,
 
 ## Related tools
 
-<!-- TODO: related tools, to be filled in after a documented comparison; no claims until then. -->
+Two other tools check part of the same ground, each as part of a larger product:
+
+- [AWS DMS premigration assessments for PostgreSQL](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.AssessmentReport.PG.html)
+  run for a DMS migration task. Several read the same source settings as this tool (`wal_level`,
+  `max_wal_senders`, `max_slot_wal_keep_size`, `wal_sender_timeout`, free replication slots,
+  prepared and long-running transactions, tables without a primary key); many others are about DMS
+  itself (LOB modes, batch apply, the target database, data masking).
+- [burnside-project/pg-cdc](https://github.com/burnside-project/pg-cdc) is a CDC server that writes
+  PostgreSQL changes to Parquet files. Its `pg-cdc preflight` command checks `wal_level`, the
+  replication privilege, CREATE on the database, slot headroom and replica identity, with
+  remediation for RDS and Aurora.
+
+pg-cdc-doctor is not tied to a pipeline. It reads the database without changing it, runs on
+PostgreSQL 13 to 18, checks failover readiness on a primary and a standby (17 and later), and
+compares a Debezium connector file with the live database.
 
 ## License
 
